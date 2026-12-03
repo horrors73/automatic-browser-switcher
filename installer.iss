@@ -4,7 +4,7 @@
 [Setup]
 AppId={{6F1C8B52-3D4A-4E7B-9C21-5A8E0D7F4B13}
 AppName=Automatic Browser Switcher
-AppVersion=1.1.0
+AppVersion=1.2.0
 AppPublisher=horrors73
 AppPublisherURL=https://github.com/horrors73/automatic-browser-switcher
 ; Installs for the current user only, so no administrator rights are needed

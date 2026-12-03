@@ -27,7 +27,7 @@ Click **Switch Browser** on the taskbar:
 | Google Chrome | Brave |
 | Any other browser | Brave |
 
-A Settings window opens and closes by itself, then a notice shows the new default. It takes a few seconds. Leave the mouse and keyboard alone until the notice appears.
+A dark banner at the top center of the screen shows the progress, then the new default. It takes a few seconds. Settings opens invisibly in the background and may take keyboard focus, so wait for **Default is now...** before typing. If you already have Settings open, it is closed. If the switch fails, a red banner stays until you click it.
 
 ## Requirements
 
@@ -38,7 +38,7 @@ Tested on Windows 11 Pro, build 26200.
 
 ## How it works
 
-The script opens the browser's page in Windows Settings, presses **Set default** for you and closes the window. It uses only what comes with Windows: no third-party tools, no direct registry edits, and no administrator rights.
+The script opens the browser's page in Windows Settings, makes that window transparent and click-through, presses **Set default** for you and closes it. It uses only what comes with Windows: no third-party tools, no direct registry edits, and no administrator rights.
 
 The installer:
 
@@ -52,7 +52,7 @@ The ZIP's `Install.cmd` runs with PowerShell's execution policy bypassed for tha
 | Problem | What to do |
 |---|---|
 | "Brave / Google Chrome is not installed for all users" | Install that browser for all users, then run the installer again. |
-| "Not switched. Could not find the 'Set default' button" | Check that your display language is English. A Windows update may also have changed the Settings page. |
+| "Browser not switched. Could not find the 'Set default' button" | Check that your display language is English. A Windows update may also have changed the Settings page. |
 | No **Pin to taskbar** in the menu | Drag the desktop icon onto the taskbar. |
 
 ## Uninstall
