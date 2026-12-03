@@ -10,24 +10,20 @@ Tested on Windows 11 Pro, build 26200, with an English display language. It look
 
 Windows 11 with both Brave and Google Chrome installed for all users (the usual install under `Program Files`). A browser installed for one user only is not supported.
 
-## Setup
+## Install
 
-1. Save `Switch-Browser.ps1` to `%USERPROFILE%\BrowserSwitch\`.
-2. Run this in PowerShell to create the desktop shortcut:
+1. Download [automatic-browser-switcher.zip](https://github.com/horrors73/automatic-browser-switcher/releases/latest/download/automatic-browser-switcher.zip).
+2. Right-click the ZIP and choose **Extract All**.
+3. Double-click **Install.cmd**. If Windows shows a security warning, choose to run it only if you downloaded it from this page.
+4. When asked to pin, click **Yes**, then right-click the highlighted icon > **Show more options** > **Pin to taskbar**.
 
-```powershell
-$dir = "$env:USERPROFILE\BrowserSwitch"
-$path = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Switch Browser.lnk'
-$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
-$lnk.TargetPath = "$env:SystemRoot\System32\conhost.exe"
-$lnk.Arguments = "--headless `"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy RemoteSigned -File `"$dir\Switch-Browser.ps1`""
-$lnk.IconLocation = "$env:SystemRoot\System32\shell32.dll,238"
-$lnk.Save()
-```
+Windows does not let installers pin to the taskbar, so step 4 is done by hand.
 
-3. Right-click **Switch Browser** on the desktop, then choose **Show more options** > **Pin to taskbar**.
+The installer copies the script to `%USERPROFILE%\BrowserSwitch\` and creates desktop and Start menu shortcuts. It runs with PowerShell's execution policy bypassed for that one run.
 
-If you downloaded the script and Windows blocks it, read it first, then run `Unblock-File "$env:USERPROFILE\BrowserSwitch\Switch-Browser.ps1"`.
+## Uninstall
+
+Unpin the taskbar icon, then delete the two **Switch Browser** shortcuts (desktop and Start menu) and the `%USERPROFILE%\BrowserSwitch` folder.
 
 ## License
 
