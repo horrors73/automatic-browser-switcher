@@ -17,6 +17,12 @@ Windows does not let installers pin to the taskbar, so you do that last click yo
 
 **Prefer to read the scripts first?** Download [the ZIP](https://github.com/horrors73/automatic-browser-switcher/releases/latest/download/automatic-browser-switcher.zip), choose **Extract All**, then double-click **Install.cmd**.
 
+## Updating
+
+Run the newest setup EXE (or the ZIP's `Install.cmd`) over the old one. You do not need to uninstall first, and your pinned icon keeps working.
+
+**Coming from a git clone, or from a ZIP of version 1.2.0 or earlier?** Those used `%USERPROFILE%\BrowserSwitch\`. Unpin the old taskbar icon and pin the new one, once. The installer tells you if this applies. You can then delete the old folder if you have no changes of your own in it.
+
 ## Use
 
 Click **Switch Browser** on the taskbar:
@@ -42,7 +48,7 @@ The script opens the browser's page in Windows Settings, makes that window trans
 
 The installer:
 
-- copies `Switch-Browser.ps1` to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\` (the ZIP uses `%USERPROFILE%\BrowserSwitch\`)
+- copies `Switch-Browser.ps1` to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\` (the same for the EXE and the ZIP)
 - creates a **Switch Browser** shortcut on the desktop and in the Start menu
 
 The ZIP's `Install.cmd` runs with PowerShell's execution policy bypassed for that one run.
@@ -60,7 +66,7 @@ The ZIP's `Install.cmd` runs with PowerShell's execution policy bypassed for tha
 Unpin the taskbar icon first. Then:
 
 - **Setup EXE:** open **Settings** > **Apps** > **Installed apps**, find **Automatic Browser Switcher** and uninstall it.
-- **ZIP:** delete the **Switch Browser** shortcuts (desktop and Start menu) and the `%USERPROFILE%\BrowserSwitch` folder.
+- **ZIP:** delete the **Switch Browser** shortcuts (desktop and Start menu) and the `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher` folder.
 
 ## Build the installer
 

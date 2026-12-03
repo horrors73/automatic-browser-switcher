@@ -1,9 +1,10 @@
 # Installs Switch Browser for the current user and creates its shortcuts.
 # The parameters exist so the installer can be tested without touching real folders.
 param(
-    [string]$InstallDir   = "$env:USERPROFILE\BrowserSwitch",
+    [string]$InstallDir   = "$env:LOCALAPPDATA\Programs\AutomaticBrowserSwitcher",
     [string]$DesktopDir   = [Environment]::GetFolderPath('Desktop'),
     [string]$StartMenuDir = [Environment]::GetFolderPath('Programs'),
+    [string]$PinDir       = "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar",
     [switch]$Quiet
 )
 $ErrorActionPreference = 'Stop'
@@ -18,7 +19,7 @@ try {
     $source = Join-Path $PSScriptRoot 'Switch-Browser.ps1'
     $target = Join-Path $InstallDir 'Switch-Browser.ps1'
     $null = New-Item -ItemType Directory -Force $InstallDir
-    # A git clone may already be in the install folder, so there is nothing to copy.
+    # Nothing to copy if the installer is being run from the install folder itself.
     if ([IO.Path]::GetFullPath($source) -ne [IO.Path]::GetFullPath($target)) {
         Copy-Item $source $target -Force
     }
@@ -36,8 +37,19 @@ try {
     }
     Write-Host "Installed to $InstallDir"
 
+    # Windows keeps its own copy of a pinned shortcut, which may still run an old location.
+    $oldPin = Get-ChildItem $PinDir -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object {
+        $arguments = $shell.CreateShortcut($_.FullName).Arguments
+        $arguments -like '*Switch-Browser.ps1*' -and $arguments.IndexOf($target, [StringComparison]::OrdinalIgnoreCase) -lt 0
+    }
+    $oldPinNote = ''
+    if ($oldPin) {
+        $oldPinNote = "Your taskbar icon still runs an older copy. Right-click it, choose 'Unpin from taskbar', then pin the new one.`n`n"
+        Write-Host $oldPinNote.Trim() -ForegroundColor Yellow
+    }
+
     if (-not $Quiet) {
-        $message = "Switch Browser is installed.`n`nPin it to the taskbar for one-click access?`n`n" +
+        $message = "Switch Browser is installed.`n`n${oldPinNote}Pin it to the taskbar for one-click access?`n`n" +
                    "Click Yes to highlight the icon on your desktop. Then right-click it, choose " +
                    "'Show more options', then 'Pin to taskbar'."
         # 4 = Yes/No buttons, 32 = question icon, 6 = the user clicked Yes
