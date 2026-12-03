@@ -359,3 +359,10 @@ finally {
     $mutex.ReleaseMutex()
 }
 if ($failed) { exit 1 }
+
+# Offer a newer version. A problem here must never look like a failed switch.
+try {
+    . "$PSScriptRoot\Update.ps1"
+    Invoke-UpdateCheck $mutex
+}
+catch { }
