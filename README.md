@@ -7,14 +7,15 @@
 
 ## Install
 
-1. **[Download the ZIP](https://github.com/horrors73/automatic-browser-switcher/releases/latest/download/automatic-browser-switcher.zip)**
-2. Right-click it and choose **Extract All**.
-3. Double-click **Install.cmd**.
-4. When asked to pin, click **Yes**. Then right-click the highlighted icon, choose **Show more options** > **Pin to taskbar**.
+1. **[Download AutomaticBrowserSwitcher-Setup.exe](https://github.com/horrors73/automatic-browser-switcher/releases/latest/download/AutomaticBrowserSwitcher-Setup.exe)**
+2. Double-click it and follow the setup. It installs for your user only and needs no administrator rights.
+3. To pin it, right-click the **Switch Browser** desktop icon, choose **Show more options** > **Pin to taskbar**.
 
 Windows does not let installers pin to the taskbar, so you do that last click yourself.
 
-> Windows may show a security warning because the files were downloaded. The scripts are short and readable, so you can check them before running.
+> The installer is not code-signed, so Windows may warn about an unknown publisher. If you trust this page, choose **More info** > **Run anyway**.
+
+**Prefer to read the scripts first?** Download [the ZIP](https://github.com/horrors73/automatic-browser-switcher/releases/latest/download/automatic-browser-switcher.zip), choose **Extract All**, then double-click **Install.cmd**.
 
 ## Use
 
@@ -41,21 +42,29 @@ The script opens the browser's page in Windows Settings, presses **Set default**
 
 The installer:
 
-- copies `Switch-Browser.ps1` to `%USERPROFILE%\BrowserSwitch\`
+- copies `Switch-Browser.ps1` to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\` (the ZIP uses `%USERPROFILE%\BrowserSwitch\`)
 - creates a **Switch Browser** shortcut on the desktop and in the Start menu
-- runs with PowerShell's execution policy bypassed for that one run
+
+The ZIP's `Install.cmd` runs with PowerShell's execution policy bypassed for that one run.
 
 ## Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| "Brave / Google Chrome is not installed for all users" | Install that browser for all users, then run `Install.cmd` again. |
+| "Brave / Google Chrome is not installed for all users" | Install that browser for all users, then run the installer again. |
 | "Not switched. Could not find the 'Set default' button" | Check that your display language is English. A Windows update may also have changed the Settings page. |
 | No **Pin to taskbar** in the menu | Drag the desktop icon onto the taskbar. |
 
 ## Uninstall
 
-Unpin the taskbar icon, then delete the **Switch Browser** shortcuts (desktop and Start menu) and the `%USERPROFILE%\BrowserSwitch` folder.
+Unpin the taskbar icon first. Then:
+
+- **Setup EXE:** open **Settings** > **Apps** > **Installed apps**, find **Automatic Browser Switcher** and uninstall it.
+- **ZIP:** delete the **Switch Browser** shortcuts (desktop and Start menu) and the `%USERPROFILE%\BrowserSwitch` folder.
+
+## Build the installer
+
+Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run `ISCC.exe installer.iss`. The EXE is written to `dist\`.
 
 ## License
 
