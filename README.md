@@ -6,6 +6,10 @@ The script opens the browser's page in Windows Settings, presses **Set default**
 
 Tested on Windows 11 Pro, build 26200, with an English display language. It looks for a window titled `Settings`, so other display languages need that name changed. A Windows update that changes the Settings page could break it.
 
+## Requirements
+
+Windows 11 with both Brave and Google Chrome installed for all users (the usual install under `Program Files`). A browser installed for one user only is not supported.
+
 ## Setup
 
 1. Save `Switch-Browser.ps1` to `%USERPROFILE%\BrowserSwitch\`.
@@ -24,3 +28,7 @@ $lnk.Save()
 3. Right-click **Switch Browser** on the desktop, then choose **Show more options** > **Pin to taskbar**.
 
 If you downloaded the script and Windows blocks it, read it first, then run `Unblock-File "$env:USERPROFILE\BrowserSwitch\Switch-Browser.ps1"`.
+
+## License
+
+[MIT](LICENSE)
