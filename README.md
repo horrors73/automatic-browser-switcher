@@ -17,7 +17,7 @@ Windows does not let installers pin to the taskbar, so you do that last click yo
 
 ## Updating
 
-Run the newest setup EXE. You do not need to uninstall, unpin or pin again: it replaces the script and shortcuts, and points an existing Switch Browser taskbar icon at the new install. Right after an update that moved the icon, the first click may do nothing; click it again.
+Run the newest setup EXE. You do not need to uninstall, unpin or pin again: it replaces the script and shortcuts, points an existing Switch Browser taskbar icon at the new install and redraws its icon. The first click right after an update may do nothing; click it again.
 
 ## Use
 
@@ -30,6 +30,17 @@ Click **Switch Browser** on the taskbar:
 | Any other browser | Brave |
 
 A dark banner at the top center of the screen shows the progress, then the new default. It takes a few seconds. Settings opens invisibly in the background and may take keyboard focus, so wait for **Default is now...** before typing. If you already have Settings open, it is closed. If the switch fails, a red banner stays until you click it.
+
+## The icon
+
+The icon shows which browser is your default:
+
+| Icon | Default browser |
+|---|---|
+| A lion shield in red, green and yellow, with a black-lined face | Brave |
+| A red, yellow and green ring with an orange lion in the middle | Google Chrome |
+
+It is drawn on your PC from the icons of your installed browsers; this project contains no Brave or Google artwork. The icon changes when you use Switch Browser. If you change the default in Windows Settings instead, it catches up the next time you click the button.
 
 ## Requirements
 
@@ -46,6 +57,9 @@ The installer:
 
 - copies `Switch-Browser.ps1` to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\`
 - creates a **Switch Browser** shortcut on the desktop and in the Start menu
+- draws the icon for your current default browser into `%LOCALAPPDATA%\AutomaticBrowserSwitcher\`
+
+After a switch, the script redraws the icon and points the shortcuts and taskbar pin at it.
 
 ## Troubleshooting
 
@@ -54,6 +68,7 @@ The installer:
 | "Brave / Google Chrome is not installed for all users" | Install that browser for all users, then run the installer again. |
 | "Browser not switched. Could not find the 'Set default' button" | Check that your display language is English. A Windows update may also have changed the Settings page. |
 | No **Pin to taskbar** in the menu | Drag the desktop icon onto the taskbar. |
+| A click on the taskbar icon does nothing, or starts late | Known issue. If no banner appears after a few seconds, click again. |
 
 ## Uninstall
 
@@ -67,4 +82,4 @@ Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run `ISCC.exe in
 
 [MIT](LICENSE). You may use, copy, change and share this software, including commercially, as long as you keep the copyright and license notice. It comes with no warranty.
 
-This project is not affiliated with Brave, Google or Microsoft.
+This project is not affiliated with Brave, Google or Microsoft. Brave and Chrome names and logos are trademarks of their owners.
