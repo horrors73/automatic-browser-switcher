@@ -1,13 +1,16 @@
 # Toggles the Windows default browser between Brave and Google Chrome
 # by pressing "Set default" on the browser's page in Windows Settings.
 # The Settings window is kept invisible and a banner at the top center reports progress.
+# The taskbar icon then shows which browser is the default.
+# -UpdateIcon only redraws that icon, without switching (the installer uses this).
+param([switch]$UpdateIcon)
 $ErrorActionPreference = 'Stop'
 
 # Ignore a second click while a switch is already running.
 $mutex = New-Object System.Threading.Mutex($false, 'Local\AutomaticBrowserSwitcher')
 try { if (-not $mutex.WaitOne(0)) { exit 0 } } catch [System.Threading.AbandonedMutexException] { }
 
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -21,6 +24,11 @@ public static class SwitchWin {
     [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern uint PrivateExtractIcons(string file, int index, int cx, int cy, IntPtr[] icons, uint[] ids, uint count, uint flags);
+    [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr icon);
+    [DllImport("shell32.dll")] public static extern void SHChangeNotify(int id, uint flags, IntPtr item1, IntPtr item2);
 
     const int ExStyle = -20, Layered = 0x80000, ClickThrough = 0x20;
     public static IntPtr Window;
@@ -129,6 +137,169 @@ function Get-DefaultProgId {
     (Get-ItemProperty "$base\UserChoice").ProgId
 }
 
+# ---- Taskbar icon: shows which browser is the default. ----
+# Brave default: the Brave lion in Chrome's colours, with black eye, nose and mouth lines.
+# Chrome default: the Chrome ring with the Brave lion in the middle.
+# Both are built from the browsers installed on this PC.
+function Add-IconArt {
+    if ('IconArt' -as [type]) { return }
+    Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System;
+using System.Drawing;
+public static class IconArt {
+    // 0 for the lion's orange and red, 1 for its white face, in between on the soft edges.
+    static double Whiteness(Color p, int x) {
+        double low = x < 102 ? 90 : x > 154 ? 36 : 90 - (x - 102) * 54.0 / 52;
+        return Math.Min(1.0, Math.Max(0.0, (p.G - low - 8) / (247 - low)));
+    }
+    static int Mix(int colour, double white) { return (int)(colour + (255 - colour) * white); }
+
+    // The inner part of the lion's face, as points on a 100 x 100 grid.
+    static readonly double[,] Face = { {50,17}, {70,18}, {80,33}, {68,48}, {70,57}, {64,62.5},
+                                       {50,61.5}, {36,62.5}, {30,57}, {32,48}, {20,33}, {30,18} };
+    static bool InFace(double x, double y) {
+        bool inside = false;
+        for (int i = 0, j = Face.GetLength(0) - 1; i < Face.GetLength(0); j = i++)
+            if ((Face[i, 1] > y) != (Face[j, 1] > y) &&
+                x < (Face[j, 0] - Face[i, 0]) * (y - Face[i, 1]) / (Face[j, 1] - Face[i, 1]) + Face[i, 0])
+                inside = !inside;
+        return inside;
+    }
+
+    // Outside the face, orange and red take Chrome's ring colours. Inside it they turn black.
+    // White stays white.
+    public static Bitmap ChromeColouredLion(Bitmap lion, Bitmap chrome) {
+        Bitmap result = new Bitmap(256, 256);
+        for (int y = 0; y < 256; y++)
+            for (int x = 0; x < 256; x++) {
+                Color p = lion.GetPixel(x, y);
+                if (p.A == 0) continue;
+                double white = Whiteness(p, x);
+                if (InFace((x + 0.5) / 2.56, (y + 0.5) / 2.56)) {
+                    int shade = Mix(16, white);
+                    result.SetPixel(x, y, Color.FromArgb(p.A, shade, shade, shade));
+                    continue;
+                }
+                double dx = x - 128, dy = y - 128, d = Math.Max(1.0, Math.Sqrt(dx * dx + dy * dy));
+                Color q = chrome.GetPixel((int)(128 + dx / d * 100), (int)(128 + dy / d * 100));
+                result.SetPixel(x, y, Color.FromArgb(p.A, Mix(q.R, white), Mix(q.G, white), Mix(q.B, white)));
+            }
+        return result;
+    }
+}
+'@
+}
+
+function Get-BrowserImage($Name) {
+    $value = (Get-ItemProperty "HKLM:\SOFTWARE\Clients\StartMenuInternet\$Name\DefaultIcon").'(default)'
+    $file = ($value -replace ',\s*-?\d+$').Trim('"')
+    $handles = New-Object IntPtr[] 1
+    $null = [SwitchWin]::PrivateExtractIcons($file, 0, 256, 256, $handles, (New-Object uint32[] 1), 1, 0)
+    if ($handles[0] -eq [IntPtr]::Zero) { throw "No icon found for $Name." }
+    $image = [System.Drawing.Icon]::FromHandle($handles[0]).ToBitmap()
+    $null = [SwitchWin]::DestroyIcon($handles[0])
+    New-Object System.Drawing.Bitmap($image, 256, 256)
+}
+
+function Set-Quality($g) {
+    $g.SmoothingMode = 'AntiAlias'
+    $g.InterpolationMode = 'HighQualityBicubic'
+    $g.PixelOffsetMode = 'HighQuality'
+}
+
+# Chrome's three segments around a centre that holds the Brave lion. Drawn on a 100 x 100 grid.
+function Draw-ChromeRing($g, $Chrome, $Lion) {
+    $clear = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::Transparent)
+    $g.DrawImage($Chrome, 0, 0, 100, 100)
+
+    # Cut out the centre and three straight slots that leave it at a tangent.
+    $g.CompositingMode = 'SourceCopy'
+    $g.FillEllipse($clear, 23, 23, 54, 54)
+    foreach ($angle in 0, 120, 240) {
+        $state = $g.Save()
+        $g.TranslateTransform([single]50, [single]50)
+        $g.RotateTransform([single]$angle)
+        $g.FillRectangle($clear, [single]0, [single](-27), [single]58, [single]8.5)
+        $g.Restore($state)
+    }
+    $g.CompositingMode = 'SourceOver'
+
+    $g.DrawImage($Lion, 25, 25, 50, 50)
+    $clear.Dispose()
+}
+
+function New-SwitchIcon([string]$Default, $Path) {
+    Add-IconArt
+    # Drawn large and scaled down, so that edges stay smooth at taskbar size.
+    $large = New-Object System.Drawing.Bitmap(800, 800)
+    $g = [System.Drawing.Graphics]::FromImage($large)
+    Set-Quality $g
+    $g.ScaleTransform(8, 8)
+    $brave = Get-BrowserImage 'Brave'
+    $chrome = Get-BrowserImage 'Google Chrome'
+    if ($Default -eq 'Brave') {
+        $lion = [IconArt]::ChromeColouredLion($brave, $chrome)
+        $g.DrawImage($lion, 0, 0, 100, 100)
+        $lion.Dispose()
+    }
+    else {
+        Draw-ChromeRing $g $chrome $brave
+    }
+    $g.Dispose(); $brave.Dispose(); $chrome.Dispose()
+    $images = foreach ($size in 16, 20, 24, 32, 40, 48, 64, 256) {
+        $canvas = New-Object System.Drawing.Bitmap($size, $size)
+        $g = [System.Drawing.Graphics]::FromImage($canvas)
+        Set-Quality $g
+        $g.DrawImage($large, 0, 0, $size, $size)
+        $stream = New-Object System.IO.MemoryStream
+        $canvas.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
+        $g.Dispose(); $canvas.Dispose()
+        [pscustomobject]@{ Size = $size; Data = $stream.ToArray() }
+    }
+    $large.Dispose()
+
+    # An .ico file: header, one directory entry per size, then the PNG images.
+    $out = New-Object System.IO.MemoryStream
+    $w = New-Object System.IO.BinaryWriter($out)
+    $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]$images.Count)
+    $offset = 6 + 16 * $images.Count
+    foreach ($i in $images) {
+        $w.Write([byte]($i.Size % 256)); $w.Write([byte]($i.Size % 256)); $w.Write([byte]0); $w.Write([byte]0)
+        $w.Write([uint16]1); $w.Write([uint16]32); $w.Write([uint32]$i.Data.Length); $w.Write([uint32]$offset)
+        $offset += $i.Data.Length
+    }
+    foreach ($i in $images) { $w.Write([byte[]]$i.Data) }
+    $w.Flush()
+    [System.IO.File]::WriteAllBytes($Path, $out.ToArray())
+}
+
+# Points the Switch Browser shortcuts (taskbar pin, desktop, Start menu) at the icon
+# for the current default browser. A pin made from the desktop shortcut copies its icon.
+function Update-ShortcutIcons([string]$Default) {
+    $places = "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar",
+        [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')
+    $shell = New-Object -ComObject WScript.Shell
+    $links = @(Get-ChildItem $places -Filter *.lnk -ErrorAction SilentlyContinue |
+        ForEach-Object { $shell.CreateShortcut($_.FullName) } |
+        Where-Object { $_.Arguments -like '*Switch-Browser.ps1*' })
+    if (-not $links) { return }
+
+    $folder = "$env:LOCALAPPDATA\AutomaticBrowserSwitcher"
+    $null = New-Item -ItemType Directory -Force $folder
+    $icon = if ($Default -like '*Brave*') { "$folder\default-is-brave.ico" } else { "$folder\default-is-chrome.ico" }
+    New-SwitchIcon $(if ($Default -like '*Brave*') { 'Brave' } else { 'Google Chrome' }) $icon
+
+    foreach ($link in $links) { $link.IconLocation = "$icon,0"; $link.Save() }
+    # Only this notification made the taskbar redraw the icon every time.
+    [SwitchWin]::SHChangeNotify(0x08000000, 0x1000, [IntPtr]::Zero, [IntPtr]::Zero)
+}
+
+if ($UpdateIcon) {
+    try { Update-ShortcutIcons (Get-DefaultProgId) }
+    finally { $mutex.ReleaseMutex() }
+    exit 0
+}
+
 $failed = $false
 try {
     if ((Get-DefaultProgId) -like 'Brave*') { $name = 'Google Chrome'; $progId = 'Chrome*' }
@@ -166,6 +337,8 @@ try {
     if ((Get-DefaultProgId) -notlike $progId) { throw "Pressed the button, but the default did not change to $name." }
 
     [SwitchWin]::Close()
+    # A problem with the icon must not turn a successful switch into a failure.
+    try { Update-ShortcutIcons $name } catch { }
     Set-Banner $IconDone "Default is now $name" 'Links will open in this browser'
     Wait-Ui 2000
     for ($opacity = 1.0; $opacity -gt 0; $opacity -= 0.1) { $banner.Opacity = $opacity; Wait-Ui 25 }
