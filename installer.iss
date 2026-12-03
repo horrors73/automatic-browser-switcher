@@ -1,10 +1,14 @@
 ; Inno Setup script. Build with:  ISCC.exe installer.iss
 ; Output: dist\AutomaticBrowserSwitcher-Setup.exe
 
+#ifndef AppVer
+  #define AppVer "1.6.0"
+#endif
+
 [Setup]
 AppId={{6F1C8B52-3D4A-4E7B-9C21-5A8E0D7F4B13}
 AppName=Automatic Browser Switcher
-AppVersion=1.5.0
+AppVersion={#AppVer}
 AppPublisher=horrors73
 AppPublisherURL=https://github.com/horrors73/automatic-browser-switcher
 ; Installs for the current user only, so no administrator rights are needed
@@ -26,6 +30,7 @@ FinishedLabelNoIcons=Switch Browser is installed.
 
 [Files]
 Source: "Switch-Browser.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Update.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
