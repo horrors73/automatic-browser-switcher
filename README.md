@@ -17,7 +17,11 @@ Windows does not let installers pin to the taskbar, so you do that last click yo
 
 ## Updating
 
-Run the newest setup EXE. You do not need to uninstall, unpin or pin again: it replaces the script and shortcuts, points an existing Switch Browser taskbar icon at the new install and redraws its icon. The first click right after an update may do nothing; click it again.
+From version 1.6.0, the app offers updates itself. After a switch, at most once a day, it asks GitHub for the latest version. If there is a newer one, a banner asks whether to update. Nothing is downloaded or installed unless you press **Update**; **Not now**, or no answer, asks again on a later day.
+
+Before running a download, the app checks it against the SHA-256 that GitHub publishes for the file. This catches a damaged or altered download. The releases are not signed, so it does not protect against a release published by someone who has taken over the GitHub account.
+
+To update by hand, or from an older version, run the newest setup EXE. You do not need to uninstall, unpin or pin again: it replaces the script and shortcuts, points an existing Switch Browser taskbar icon at the new install and redraws its icon. The first click right after an update may do nothing; click it again.
 
 ## Use
 
@@ -55,7 +59,7 @@ The script opens the browser's page in Windows Settings, makes that window trans
 
 The installer:
 
-- copies `Switch-Browser.ps1` to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\`
+- copies `Switch-Browser.ps1` and `Update.ps1` to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\`
 - creates a **Switch Browser** shortcut on the desktop and in the Start menu
 - draws the icon for your current default browser into `%LOCALAPPDATA%\AutomaticBrowserSwitcher\`
 
