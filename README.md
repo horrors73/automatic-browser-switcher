@@ -90,6 +90,19 @@ Optional: `tools\Save-Passphrase.ps1` stores the main key's passphrase on this P
 
 For each release: raise `AppVer` in `installer.iss`, build, run `tools\Sign-Release.ps1`, then publish a GitHub release tagged `v<version>` with both `AutomaticBrowserSwitcher-Setup.exe` and `AutomaticBrowserSwitcher-Setup.exe.sig`. The app ignores a release without the signature.
 
+## Forking
+
+You are welcome to fork this and build on it. Before you give your build to anyone, make it your own. Otherwise it keeps looking for updates here, and a newer release from this project can replace your version.
+
+1. In `Update.ps1`, set `$UpdateRepo` to your repository.
+2. Run `tools\New-SigningKeys.ps1` in PowerShell 7. It replaces `update-keys.json` with your public keys; commit that file. Never commit the private keys.
+3. In `installer.iss`, change `AppId` to a new GUID, and change `AppName`, `AppPublisher`, `AppPublisherURL` and `UninstallDisplayName`. Put the same GUID in `Get-InstalledVersion` in `Update.ps1`, or your app will never check for updates.
+4. So that your app and this one can be installed side by side, also replace the name `AutomaticBrowserSwitcher` (install folder, data folder, mutex and setup file name, in the scripts, `installer.iss` and `tools\`) and the **Switch Browser** shortcut name. The installer repoints any taskbar pin that runs a `Switch-Browser.ps1`, so rename the script too.
+
+Keep the copyright line in `LICENSE`; you may add your own beside it.
+
+Pull requests are welcome too.
+
 ## License
 
 [MIT](LICENSE). You may use, copy, change and share this software, including commercially, as long as you keep the copyright and license notice. It comes with no warranty.
