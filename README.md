@@ -44,7 +44,7 @@ The icon shows which browser is your default:
 | A lion shield in red, green and yellow, with a black-lined face | Brave |
 | A red, yellow and green ring with an orange lion in the middle | Google Chrome |
 
-It is drawn on your PC from the icons of your installed browsers (the setup program does the same for its pictures); this project contains no Brave or Google artwork. The icon changes when you use Switch Browser. If you change the default in Windows Settings instead, it catches up the next time you click the button.
+It is drawn on your PC from the icons of your installed browsers (the setup program does the same for its pictures); The one exception is the setup file's own icon (`setup\app.ico`): the Brave lion in Chrome's colours, a modified version of their logos. The icon changes when you use Switch Browser. If you change the default in Windows Settings instead, it catches up the next time you click the button.
 
 ## Requirements
 
@@ -84,7 +84,7 @@ Unpin the taskbar icon first. Then open **Settings** > **Apps** > **Installed ap
 
 ## Build the installer
 
-Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run `ISCC.exe installer.iss`. The EXE is written to `dist\`. The setup program's own artwork is in `setup\`; `setup\Make-Art.ps1` redraws it. `ISCC.exe /DPreview installer.iss` builds a setup for looking at the pages, which touches no pins, shortcuts or settings; never publish that one.
+Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run `ISCC.exe installer.iss`. The EXE is written to `dist\`. The setup program's own artwork is in `setup\`; `setup\Make-Art.ps1` redraws the pictures. `setup\app.ico` is a copy of the icon the app draws when Brave is the default. `ISCC.exe /DPreview installer.iss` builds a setup for looking at the pages, which touches no pins, shortcuts or settings; never publish that one.
 
 ## Releasing (maintainer)
 

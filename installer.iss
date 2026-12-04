@@ -2,7 +2,7 @@
 ; Output: dist\AutomaticBrowserSwitcher-Setup.exe
 
 #ifndef AppVer
-  #define AppVer "1.8.0"
+  #define AppVer "1.8.1"
 #endif
 ; Raise this when setup\TERMS.txt changes, so that people are shown the new text.
 #define TermsVersion "1"

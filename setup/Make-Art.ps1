@@ -1,4 +1,4 @@
-# Draws the setup program's own artwork (no browser logos): app.ico, side.png, small.png.
+# Draws the setup program's fallback pictures: side.png and small.png. app.ico is not drawn here.
 # Run once after changing the design; the results are committed.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -45,25 +45,3 @@ $side.Save("$PSScriptRoot\side.png"); $g.Dispose(); $side.Dispose()
 $small, $g = New-Canvas 174 174
 Draw-Mark $g 6 45 162
 $small.Save("$PSScriptRoot\small.png"); $g.Dispose(); $small.Dispose()
-
-# app.ico: header, one directory entry per size, then PNG images.
-$images = foreach ($size in 16, 20, 24, 32, 40, 48, 64, 256) {
-    $canvas, $g = New-Canvas $size $size
-    Draw-Mark $g ($size * 0.02) ($size * 0.25) ($size * 0.96)
-    $stream = New-Object IO.MemoryStream
-    $canvas.Save($stream, [Drawing.Imaging.ImageFormat]::Png)
-    $g.Dispose(); $canvas.Dispose()
-    [pscustomobject]@{ Size = $size; Data = $stream.ToArray() }
-}
-$out = New-Object IO.MemoryStream
-$w = New-Object IO.BinaryWriter($out)
-$w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]$images.Count)
-$offset = 6 + 16 * $images.Count
-foreach ($i in $images) {
-    $w.Write([byte]($i.Size % 256)); $w.Write([byte]($i.Size % 256)); $w.Write([byte]0); $w.Write([byte]0)
-    $w.Write([uint16]1); $w.Write([uint16]32); $w.Write([uint32]$i.Data.Length); $w.Write([uint32]$offset)
-    $offset += $i.Data.Length
-}
-foreach ($i in $images) { $w.Write([byte[]]$i.Data) }
-$w.Flush()
-[IO.File]::WriteAllBytes("$PSScriptRoot\app.ico", $out.ToArray())
