@@ -1,6 +1,6 @@
 # Offers a newer release after a switch. Nothing is downloaded or installed unless
-# the user presses Update. At most one check a day. A download is run only if it is
-# signed with one of the keys in update-keys.json.
+# the user presses Update. At most one check every 30 minutes. A download is run
+# only if it is signed with one of the keys in update-keys.json.
 
 $UpdateRepo = 'horrors73/automatic-browser-switcher'
 $UpdateAsset = 'AutomaticBrowserSwitcher-Setup.exe'
@@ -91,11 +91,18 @@ function Invoke-UpdateCheck($SwitchLock, [int]$AskSeconds = 20) {
     if (-not $current) { return }
 
     $folder = "$env:LOCALAPPDATA\AutomaticBrowserSwitcher"
+    # The time of the last check. Anything unreadable, or a time in the future (the clock
+    # was changed), does not hold back the next check.
     $stamp = "$folder\last-update-check.txt"
-    $today = (Get-Date).ToString('yyyy-MM-dd')
-    if ((Test-Path $stamp) -and (Get-Content $stamp -TotalCount 1) -eq $today) { return }
+    $now = [datetime]::UtcNow
+    $last = [datetime]::MinValue
+    if ((Test-Path $stamp) -and [datetime]::TryParseExact([string](Get-Content $stamp -TotalCount 1), 'o',
+            [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind, [ref]$last)) {
+        $minutes = ($now - $last).TotalMinutes
+        if ($minutes -ge 0 -and $minutes -lt 30) { return }
+    }
     $null = New-Item -ItemType Directory -Force $folder
-    Set-Content $stamp $today
+    Set-Content $stamp $now.ToString('o')
 
     $release = Get-LatestRelease
     if (-not $release -or $release.Version -le $current) { return }

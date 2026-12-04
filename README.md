@@ -17,7 +17,7 @@ Windows does not let installers pin to the taskbar, so you do that last click yo
 
 ## Updating
 
-From version 1.6.0, the app offers updates itself. After a switch, at most once a day, it asks GitHub for the latest version. If there is a newer one, a capsule asks whether to update. Nothing is downloaded or installed unless you press **Update**; **Not now**, or no answer, asks again on a later day.
+From version 1.6.0, the app offers updates itself. After a switch, if 30 minutes or more have passed since the last check, it asks GitHub (versions before 1.7.1 check once a day) for the latest version. If there is a newer one, a capsule asks whether to update. Nothing is downloaded or installed unless you press **Update**; **Not now**, or no answer, asks again at the next check.
 
 Before running a download, the app checks it against the SHA-256 that GitHub publishes for the file. From version 1.7.0 it also requires a signature made with the project's private key, which is not stored on GitHub, so taking over the GitHub account is not enough to push an update to installed copies. This is not a Windows code-signing certificate: it does not change what Windows shows when you download the setup yourself.
 
