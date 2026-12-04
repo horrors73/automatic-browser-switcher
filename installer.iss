@@ -2,7 +2,7 @@
 ; Output: dist\AutomaticBrowserSwitcher-Setup.exe
 
 #ifndef AppVer
-  #define AppVer "1.7.0"
+  #define AppVer "1.7.1"
 #endif
 
 [Setup]
