@@ -1,5 +1,6 @@
 # Offers a newer release after a switch. Nothing is downloaded or installed unless
-# the user presses Update. At most one check a day.
+# the user presses Update. At most one check a day. A download is run only if it is
+# signed with one of the keys in update-keys.json.
 
 $UpdateRepo = 'horrors73/automatic-browser-switcher'
 $UpdateAsset = 'AutomaticBrowserSwitcher-Setup.exe'
@@ -11,6 +12,25 @@ function Get-InstalledVersion {
     if ($entry -and $entry.InstallLocation.TrimEnd('\') -eq $PSScriptRoot) { [version]$entry.DisplayVersion }
 }
 
+# True if the signature over this version and file fingerprint is from one of our keys.
+function Test-ReleaseSignature([version]$Version, [string]$Sha256, [string]$Signature) {
+    $message = [Text.Encoding]::UTF8.GetBytes("AutomaticBrowserSwitcher`n$Version`n$($Sha256.ToLower())")
+    try { $bytes = [Convert]::FromBase64String($Signature.Trim()) } catch { return $false }
+    foreach ($key in (Get-Content "$PSScriptRoot\update-keys.json" -Raw | ConvertFrom-Json)) {
+        $parts = New-Object Security.Cryptography.RSAParameters
+        $parts.Modulus = [Convert]::FromBase64String($key.modulus)
+        $parts.Exponent = [Convert]::FromBase64String($key.exponent)
+        $rsa = New-Object Security.Cryptography.RSACng
+        try {
+            $rsa.ImportParameters($parts)
+            if ($rsa.VerifyData($message, $bytes, [Security.Cryptography.HashAlgorithmName]::SHA256,
+                    [Security.Cryptography.RSASignaturePadding]::Pkcs1)) { return $true }
+        }
+        finally { $rsa.Dispose() }
+    }
+    $false
+}
+
 # The latest release on GitHub, with the SHA-256 that GitHub publishes for the setup file.
 function Get-LatestRelease {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
@@ -18,84 +38,20 @@ function Get-LatestRelease {
     $asset = $release.assets | Where-Object name -eq $UpdateAsset | Select-Object -First 1
     # Offer only a download from this repository that can be checked.
     if (-not $asset -or $asset.digest -notmatch '^sha256:[0-9a-f]{64}$') { return }
-    if (-not $asset.browser_download_url.StartsWith("https://github.com/$UpdateRepo/releases/download/")) { return }
+    $signature = $release.assets | Where-Object name -eq "$UpdateAsset.sig" | Select-Object -First 1
+    if (-not $signature) { return }
+    foreach ($url in $asset.browser_download_url, $signature.browser_download_url) {
+        if (-not $url.StartsWith("https://github.com/$UpdateRepo/releases/download/")) { return }
+    }
     [pscustomobject]@{
         Version = [version]$release.tag_name.TrimStart('v')
         Url     = $asset.browser_download_url
         Sha256  = $asset.digest.Substring(7)
+        SignatureUrl = $signature.browser_download_url
     }
 }
 
-function New-UpdateWindow {
-    [xml]$xaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Switch Browser Update" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
-        SizeToContent="Height" Width="420">
-  <Window.Resources>
-    <Style TargetType="Button">
-      <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
-      <Setter Property="FontSize" Value="13"/>
-      <Setter Property="Foreground" Value="#FFFFFF"/>
-      <Setter Property="Background" Value="#2E2E36"/>
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="Face" CornerRadius="8" Background="{TemplateBinding Background}" Padding="18,7">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.85"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-  </Window.Resources>
-  <Border x:Name="Card" Margin="12" CornerRadius="12" Background="#1B1B1F" BorderBrush="#FF7A1A" BorderThickness="1.5">
-    <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.45"/></Border.Effect>
-    <StackPanel Margin="16,14">
-      <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <Border x:Name="Badge" Width="36" Height="36" CornerRadius="18" Background="#FF7A1A" VerticalAlignment="Center">
-          <TextBlock x:Name="Icon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Foreground="#1B1B1F"
-                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        </Border>
-        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-          <TextBlock x:Name="Title" FontFamily="Segoe UI Semibold" FontSize="15" Foreground="#FFFFFF" TextWrapping="Wrap"/>
-          <TextBlock x:Name="Detail" FontFamily="Segoe UI" FontSize="12" Foreground="#B8B8C0" TextWrapping="Wrap" Margin="0,2,0,0"/>
-        </StackPanel>
-      </Grid>
-      <StackPanel x:Name="Buttons" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-        <Button x:Name="Later" Content="Not now"/>
-        <Button x:Name="Install" Content="Update" Margin="10,0,0,0" Background="#FF7A1A" Foreground="#1B1B1F"/>
-      </StackPanel>
-    </StackPanel>
-  </Border>
-</Window>
-'@
-    [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
-}
-
-function Set-UpdateText($Window, $Icon, $Title, $Detail, $Color = '#FF7A1A') {
-    $brush = (New-Object Windows.Media.BrushConverter).ConvertFromString($Color)
-    $Window.FindName('Icon').Text = [string][char]$Icon
-    $Window.FindName('Title').Text = $Title
-    $Window.FindName('Detail').Text = $Detail
-    $Window.FindName('Badge').Background = $brush
-    $Window.FindName('Card').BorderBrush = $brush
-}
-
-# Lets the window repaint and react to clicks while the script waits.
-function Wait-UpdateUi($Window, [int]$Milliseconds = 50) {
-    $clock = [Diagnostics.Stopwatch]::StartNew()
-    do {
-        $Window.Dispatcher.Invoke([Action] {}, [Windows.Threading.DispatcherPriority]::Background)
-        Start-Sleep -Milliseconds 15
-    } while ($clock.ElapsedMilliseconds -lt $Milliseconds)
-}
+. "$PSScriptRoot\Banner.ps1"
 
 # Downloads the setup file, checks it and runs it without any windows of its own.
 function Install-Release($Window, $Release) {
@@ -109,16 +65,21 @@ function Install-Release($Window, $Release) {
         $clock = [Diagnostics.Stopwatch]::StartNew()
         while (-not $download.IsCompleted) {
             if ($clock.Elapsed.TotalSeconds -gt 120) { $client.CancelAsync(); throw 'The download took too long.' }
-            Wait-UpdateUi $Window
+            Wait-Card $Window
         }
         if ($download.IsFaulted -or $download.IsCanceled) { throw 'The download failed.' }
         if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne $Release.Sha256) {
             throw 'The downloaded file did not match the published one, so it was not run.'
         }
-        Set-UpdateText $Window 0xE895 'Installing' 'Your taskbar icon stays where it is'
+        try { $signature = $client.DownloadString([uri]$Release.SignatureUrl) }
+        catch { throw 'The signature could not be downloaded, so nothing was run.' }
+        if (-not (Test-ReleaseSignature $Release.Version $Release.Sha256 $signature)) {
+            throw 'The update is not signed with the expected key, so it was not run.'
+        }
+        Set-Card $Window 'Installing' 'Your pin stays put' busy
         $process = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
         $null = $process.Handle   # keeps the exit code readable
-        while (-not $process.HasExited) { Wait-UpdateUi $Window 200 }
+        while (-not $process.HasExited) { Wait-Card $Window 200 }
         if ($process.ExitCode -ne 0) { throw "Setup ended with code $($process.ExitCode)." }
     }
     finally { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
@@ -139,20 +100,19 @@ function Invoke-UpdateCheck($SwitchLock, [int]$AskSeconds = 20) {
     $release = Get-LatestRelease
     if (-not $release -or $release.Version -le $current) { return }
 
-    $window = New-UpdateWindow
-    Set-UpdateText $window 0xE896 "Version $($release.Version) is available" "You have $current. Update now?"
+    $window = New-Card 'Switch Browser Update'
+    $default = if ((Get-ItemProperty 'HKCU:\SOFTWARE\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoiceLatest\ProgId' -ErrorAction SilentlyContinue).ProgId -like 'Brave*') { 'brave' } else { 'chrome' }
+    try { Set-CardLogo $window "$folder\default-is-$default.ico" } catch { }
+    Set-Card $window "Update $($release.Version)" "You have $current" ask
     $choice = @{ Value = '' }
     $window.FindName('Install').Add_Click({ $choice.Value = 'install' }.GetNewClosure())
     $window.FindName('Later').Add_Click({ $choice.Value = 'later' }.GetNewClosure())
-    $area = [Windows.SystemParameters]::WorkArea
-    $window.Left = $area.Left + ($area.Width - $window.Width) / 2
-    $window.Top = $area.Top + 4
-    $window.Show()
+    Show-Card $window
     try {
         # Unanswered, the question goes away by itself, unless the pointer is on it.
         $clock = [Diagnostics.Stopwatch]::StartNew()
         while (-not $choice.Value -and $window.IsVisible) {
-            Wait-UpdateUi $window 100
+            Wait-Card $window 100
             if ($window.IsMouseOver) { $clock.Restart() }
             if ($clock.Elapsed.TotalSeconds -ge $AskSeconds) { return }
             if ($SwitchLock) {
@@ -162,20 +122,19 @@ function Invoke-UpdateCheck($SwitchLock, [int]$AskSeconds = 20) {
         }
         if ($choice.Value -ne 'install') { return }
 
-        $window.FindName('Buttons').Visibility = 'Collapsed'
         try {
-            Set-UpdateText $window 0xE896 'Downloading' "Version $($release.Version)"
+            Set-Card $window 'Downloading' "Version $($release.Version)" busy
             Install-Release $window $release
-            Set-UpdateText $window 0xE73E "Updated to version $($release.Version)" 'Ready for your next switch'
-            Wait-UpdateUi $window 3000
+            Set-Card $window "Updated to $($release.Version)" 'Ready to switch' done
+            Wait-Card $window 3000
         }
         catch {
-            # The failure notice stays until it is clicked. The switch itself already worked.
-            Set-UpdateText $window 0xE783 'Update failed' "$($_.Exception.Message) Click to dismiss." '#FF4D3D'
+            # The failure card stays until it is clicked. The switch itself already worked.
+            Set-Card $window 'Update failed' "$($_.Exception.Message) Click to close." fail
             $choice.Value = ''
             $window.Add_MouseLeftButtonUp({ $choice.Value = 'dismissed' }.GetNewClosure())
-            while (-not $choice.Value -and $window.IsVisible) { Wait-UpdateUi $window 100 }
+            while (-not $choice.Value -and $window.IsVisible) { Wait-Card $window 100 }
         }
     }
-    finally { $window.Close() }
+    finally { Close-Card $window }
 }
