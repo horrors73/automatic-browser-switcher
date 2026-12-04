@@ -32,6 +32,20 @@ public static class SwitchWin {
 
     const int ExStyle = -20, Layered = 0x80000, ClickThrough = 0x20;
     public static IntPtr Window;
+
+    // Safety net: a switch that is stuck is ended, so that the button keeps working.
+    // Where it got to is written to a file, to help find the cause.
+    public static string Step = "start";
+    static Timer watchdog;
+    public static void Watch(int milliseconds, string report) {
+        watchdog = new Timer(state => {
+            try { System.IO.File.WriteAllText(report, DateTime.Now.ToString("s") + " stopped after: " + Step); } catch { }
+            holding = false;
+            if (Window != IntPtr.Zero) PostMessage(Window, 0x0010, IntPtr.Zero, IntPtr.Zero);
+            Environment.Exit(2);
+        }, null, milliseconds, Timeout.Infinite);
+    }
+    public static void Unwatch() { if (watchdog != null) watchdog.Dispose(); }
     static int originalStyle;
     static volatile bool holding;
     static Thread thread;
@@ -82,52 +96,8 @@ public static class SwitchWin {
 }
 '@
 
-# ---- Banner: dark with an orange accent. Icons come from the built-in Segoe icon font. ----
-$IconSync = [string][char]0xE895
-$IconDone = [string][char]0xE73E
-$IconFail = [string][char]0xE783
-
-[xml]$xaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Switch Browser" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
-        SizeToContent="Height" Width="420">
-  <Border x:Name="Card" Margin="12" CornerRadius="12" Background="#1B1B1F" BorderBrush="#FF7A1A" BorderThickness="1.5">
-    <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.45"/></Border.Effect>
-    <Grid Margin="16,14">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border x:Name="Badge" Width="36" Height="36" CornerRadius="18" Background="#FF7A1A" VerticalAlignment="Center">
-        <TextBlock x:Name="Icon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Foreground="#1B1B1F"
-                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-      </Border>
-      <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-        <TextBlock x:Name="Title" FontFamily="Segoe UI Semibold" FontSize="15" Foreground="#FFFFFF" TextWrapping="Wrap"/>
-        <TextBlock x:Name="Detail" FontFamily="Segoe UI" FontSize="12" Foreground="#B8B8C0" TextWrapping="Wrap" Margin="0,2,0,0"/>
-      </StackPanel>
-    </Grid>
-  </Border>
-</Window>
-'@
-$banner = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
-
-# Lets the banner repaint while the script waits.
-function Wait-Ui([int]$Milliseconds) {
-    $clock = [Diagnostics.Stopwatch]::StartNew()
-    do {
-        $banner.Dispatcher.Invoke([Action] {}, [Windows.Threading.DispatcherPriority]::Background)
-        Start-Sleep -Milliseconds 15
-    } while ($clock.ElapsedMilliseconds -lt $Milliseconds)
-}
-
-function Set-Banner($Icon, $Title, $Detail, $Color = '#FF7A1A') {
-    $brush = (New-Object Windows.Media.BrushConverter).ConvertFromString($Color)
-    $banner.FindName('Icon').Text = $Icon
-    $banner.FindName('Title').Text = $Title
-    $banner.FindName('Detail').Text = $Detail
-    $banner.FindName('Badge').Background = $brush
-    $banner.FindName('Card').BorderBrush = $brush
-}
+# ---- Notification card ----
+. "$PSScriptRoot\Banner.ps1"
 
 function Get-DefaultProgId {
     $base = 'HKCU:\SOFTWARE\Microsoft\Windows\Shell\Associations\UrlAssociations\https'
@@ -301,60 +271,85 @@ if ($UpdateIcon) {
 }
 
 $failed = $false
+$null = New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\AutomaticBrowserSwitcher"
+[SwitchWin]::Watch(45000, "$env:LOCALAPPDATA\AutomaticBrowserSwitcher\last-hang.txt")
+$banner = New-Card 'Switch Browser'
 try {
-    if ((Get-DefaultProgId) -like 'Brave*') { $name = 'Google Chrome'; $progId = 'Chrome*' }
-    else                                    { $name = 'Brave';         $progId = 'Brave*' }
+    if ((Get-DefaultProgId) -like 'Brave*') { $name = 'Google Chrome'; $short = 'Chrome'; $progId = 'Chrome*' }
+    else                                    { $name = 'Brave';         $short = 'Brave';  $progId = 'Brave*' }
 
-    Set-Banner $IconSync "Switching to $name" 'This takes a few seconds'
-    $area = [Windows.SystemParameters]::WorkArea
-    $banner.Left = $area.Left + ($area.Width - $banner.Width) / 2
-    $banner.Top = $area.Top + 4
-    $banner.Show()
-    Wait-Ui 100
+    # A toggle with the current browser on its knob, which slides over once the switch is done.
+    try {
+        $folder = "$env:LOCALAPPDATA\AutomaticBrowserSwitcher"
+        $icons = @{}
+        foreach ($browser in 'Brave', 'Google Chrome') {
+            $key = if ($browser -eq 'Brave') { 'brave' } else { 'chrome' }
+            $icons[$browser] = "$folder\default-is-$key.ico"
+            if (-not (Test-Path $icons[$browser])) { New-SwitchIcon $browser $icons[$browser] }
+        }
+        $other = if ($name -eq 'Brave') { 'Google Chrome' } else { 'Brave' }
+        Set-CardToggle $banner $icons[$other] $icons[$name] ($name -ne 'Brave')
+    }
+    catch { }
+    Set-Card $banner "Switching to $short" 'A few seconds' busy
+    [SwitchWin]::Step = 'showing the card'
+    Show-Card $banner
+    Wait-Card $banner 900
+    [SwitchWin]::Step = 'opening Settings'
 
     [SwitchWin]::Hold()
     Start-Process ('ms-settings:defaultapps?registeredAppMachine=' + [uri]::EscapeDataString($name))
 
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    while ([SwitchWin]::Window -eq [IntPtr]::Zero -and $clock.ElapsedMilliseconds -lt 8000) { Wait-Ui 30 }
+    while ([SwitchWin]::Window -eq [IntPtr]::Zero -and $clock.ElapsedMilliseconds -lt 8000) { Wait-Card $banner 30 }
     if ([SwitchWin]::Window -eq [IntPtr]::Zero) { throw 'The Settings window did not open.' }
     $byId = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'SystemSettings_DefaultApps_DefaultBrowserWithPinToStartAndTaskbarAction_Button')
     $window = [System.Windows.Automation.AutomationElement]::FromHandle([SwitchWin]::Window)
 
     # Wait until the button for the wanted browser (not a previously open page) appears.
+    [SwitchWin]::Step = 'looking for the button'
     $button = $null
     $clock.Restart()
     while (-not $button -and $clock.ElapsedMilliseconds -lt 12000) {
-        Wait-Ui 200
+        Wait-Card $banner 200
         $found = $window.FindFirst('Descendants', $byId)
         if ($found -and $found.Current.Name -like "*$name*" -and $found.Current.IsEnabled) { $button = $found }
     }
     if (-not $button) { throw "Could not find the 'Set default' button for $name." }
+    [SwitchWin]::Step = 'pressing the button'
+    # Pressed on another thread: the call waits for Settings, and made from the card's own
+    # thread the two could end up waiting for each other.
+    $pattern = $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+    $press = [Delegate]::CreateDelegate([Action], $pattern, $pattern.GetType().GetMethod('Invoke'))
+    $null = [System.Threading.Tasks.Task]::Run([Action]$press)
+    [SwitchWin]::Step = 'finishing'
 
-    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-
-    for ($i = 0; $i -lt 20 -and (Get-DefaultProgId) -notlike $progId; $i++) { Wait-Ui 250 }
+    for ($i = 0; $i -lt 20 -and (Get-DefaultProgId) -notlike $progId; $i++) { Wait-Card $banner 250 }
     if ((Get-DefaultProgId) -notlike $progId) { throw "Pressed the button, but the default did not change to $name." }
 
     [SwitchWin]::Close()
     # A problem with the icon must not turn a successful switch into a failure.
     try { Update-ShortcutIcons $name } catch { }
-    Set-Banner $IconDone "Default is now $name" 'Links will open in this browser'
-    Wait-Ui 2000
-    for ($opacity = 1.0; $opacity -gt 0; $opacity -= 0.1) { $banner.Opacity = $opacity; Wait-Ui 25 }
+    Move-CardToggle $banner
+    Set-Card $banner "$short is default" "Links open in $short" done
+    Wait-Card $banner 2000
+    Close-Card $banner
 }
 catch {
     $failed = $true
     $reason = $_.Exception.Message
     try { [SwitchWin]::Close() } catch { }
-    # The failure banner stays until it is clicked.
-    Set-Banner $IconFail 'Browser not switched' "$reason Click to dismiss." '#FF4D3D'
-    if (-not $banner.IsVisible) { $banner.Show() }
+    # The failure card stays until it is clicked.
+    Set-Card $banner 'Not switched' "$reason Click to close." fail
+    if (-not $banner.IsVisible) { Show-Card $banner }
+    # The failure card may wait as long as the user likes.
+    [SwitchWin]::Unwatch()
     $script:dismissed = $false
     $banner.Add_MouseLeftButtonUp({ $script:dismissed = $true })
-    while (-not $script:dismissed -and $banner.IsVisible) { Wait-Ui 100 }
+    while (-not $script:dismissed -and $banner.IsVisible) { Wait-Card $banner 100 }
 }
 finally {
+    [SwitchWin]::Unwatch()
     $banner.Close()
     $mutex.ReleaseMutex()
 }
