@@ -17,9 +17,9 @@ Windows does not let installers pin to the taskbar, so you do that last click yo
 
 ## Updating
 
-From version 1.6.0, the app offers updates itself. After a switch, at most once a day, it asks GitHub for the latest version. If there is a newer one, a banner asks whether to update. Nothing is downloaded or installed unless you press **Update**; **Not now**, or no answer, asks again on a later day.
+From version 1.6.0, the app offers updates itself. After a switch, at most once a day, it asks GitHub for the latest version. If there is a newer one, a capsule asks whether to update. Nothing is downloaded or installed unless you press **Update**; **Not now**, or no answer, asks again on a later day.
 
-Before running a download, the app checks it against the SHA-256 that GitHub publishes for the file. This catches a damaged or altered download. The releases are not signed, so it does not protect against a release published by someone who has taken over the GitHub account.
+Before running a download, the app checks it against the SHA-256 that GitHub publishes for the file. From version 1.7.0 it also requires a signature made with the project's private key, which is not stored on GitHub, so taking over the GitHub account is not enough to push an update to installed copies. This is not a Windows code-signing certificate: it does not change what Windows shows when you download the setup yourself.
 
 To update by hand, or from an older version, run the newest setup EXE. You do not need to uninstall, unpin or pin again: it replaces the script and shortcuts, points an existing Switch Browser taskbar icon at the new install and redraws its icon. The first click right after an update may do nothing; click it again.
 
@@ -33,7 +33,7 @@ Click **Switch Browser** on the taskbar:
 | Google Chrome | Brave |
 | Any other browser | Brave |
 
-A dark banner at the top center of the screen shows the progress, then the new default. It takes a few seconds. Settings opens invisibly in the background and may take keyboard focus, so wait for **Default is now...** before typing. If you already have Settings open, it is closed. If the switch fails, a red banner stays until you click it.
+A small glass capsule drops in from the top of the screen. Once the default has changed, the browser icon slides across it in a blue drop: Brave is on the left, Chrome on the right. It takes a few seconds. Settings opens invisibly in the background and may take keyboard focus, so wait for **... is default** before typing. If you already have Settings open, it is closed. If the switch fails, the capsule shakes, turns its edge red and stays until you click it.
 
 ## The icon
 
@@ -59,7 +59,7 @@ The script opens the browser's page in Windows Settings, makes that window trans
 
 The installer:
 
-- copies `Switch-Browser.ps1` and `Update.ps1` to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\`
+- copies `Switch-Browser.ps1`, `Update.ps1`, `Banner.ps1` and the public update keys to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\`
 - creates a **Switch Browser** shortcut on the desktop and in the Start menu
 - draws the icon for your current default browser into `%LOCALAPPDATA%\AutomaticBrowserSwitcher\`
 
@@ -72,7 +72,7 @@ After a switch, the script redraws the icon and points the shortcuts and taskbar
 | "Brave / Google Chrome is not installed for all users" | Install that browser for all users, then run the installer again. |
 | "Browser not switched. Could not find the 'Set default' button" | Check that your display language is English. A Windows update may also have changed the Settings page. |
 | No **Pin to taskbar** in the menu | Drag the desktop icon onto the taskbar. |
-| A click on the taskbar icon does nothing, or starts late | Known issue. If no banner appears after a few seconds, click again. |
+| A click on the taskbar icon does nothing, or starts late | Known issue. If nothing drops from the top after a few seconds, click again. |
 
 ## Uninstall
 
@@ -81,6 +81,12 @@ Unpin the taskbar icon first. Then open **Settings** > **Apps** > **Installed ap
 ## Build the installer
 
 Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run `ISCC.exe installer.iss`. The EXE is written to `dist\`.
+
+## Releasing (maintainer)
+
+One time: run `tools\New-SigningKeys.ps1` in PowerShell 7 and follow what it prints. Commit the `update-keys.json` it writes.
+
+For each release: raise `AppVer` in `installer.iss`, build, run `tools\Sign-Release.ps1`, then publish a GitHub release tagged `v<version>` with both `AutomaticBrowserSwitcher-Setup.exe` and `AutomaticBrowserSwitcher-Setup.exe.sig`. The app ignores a release without the signature.
 
 ## License
 
