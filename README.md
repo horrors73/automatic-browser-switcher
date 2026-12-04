@@ -86,6 +86,8 @@ Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run `ISCC.exe in
 
 One time: run `tools\New-SigningKeys.ps1` in PowerShell 7 and follow what it prints. Commit the `update-keys.json` it writes.
 
+Optional: `tools\Save-Passphrase.ps1` stores the main key's passphrase on this PC, encrypted for your Windows account, so that signing does not ask for it.
+
 For each release: raise `AppVer` in `installer.iss`, build, run `tools\Sign-Release.ps1`, then publish a GitHub release tagged `v<version>` with both `AutomaticBrowserSwitcher-Setup.exe` and `AutomaticBrowserSwitcher-Setup.exe.sig`. The app ignores a release without the signature.
 
 ## License

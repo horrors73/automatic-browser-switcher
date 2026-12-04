@@ -6,7 +6,9 @@ param(
     [string]$Setup = "$PSScriptRoot\..\dist\AutomaticBrowserSwitcher-Setup.exe",
     [string]$PublicFile = "$PSScriptRoot\..\update-keys.json",
     [string]$Version,
-    [securestring]$Passphrase
+    [securestring]$Passphrase,
+    # Written by Save-Passphrase.ps1; used instead of asking.
+    [string]$Store = "$Key.passphrase"
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\KeyHelper.ps1"
@@ -17,6 +19,7 @@ if (-not $Version) {
     $Version = $match.Matches[0].Groups[1].Value
 }
 if (-not (Test-Path $Key)) { throw "No key at $Key. Fetch it from your password manager, or pass -Key." }
+if (-not $Passphrase -and (Test-Path $Store)) { $Passphrase = Get-Content $Store -TotalCount 1 | ConvertTo-SecureString }
 if (-not $Passphrase) { $Passphrase = Read-Host "Passphrase for $(Split-Path $Key -Leaf)" -AsSecureString }
 
 $message = Get-SignedMessage $Version (Get-FileHash $Setup -Algorithm SHA256).Hash
