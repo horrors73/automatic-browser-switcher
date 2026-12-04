@@ -8,7 +8,7 @@
 ## Install
 
 1. **[Download AutomaticBrowserSwitcher-Setup.exe](https://github.com/horrors73/automatic-browser-switcher/releases/latest/download/AutomaticBrowserSwitcher-Setup.exe)**
-2. Double-click it and follow the setup. It installs for your user only and needs no administrator rights.
+2. Double-click it and follow the setup. It shows the [privacy, security and terms](setup/TERMS.txt) to accept, then how to use the app. It installs for your user only and needs no administrator rights.
 3. To pin it, right-click the **Switch Browser** desktop icon, choose **Show more options** > **Pin to taskbar**.
 
 Windows does not let installers pin to the taskbar, so you do that last click yourself.
@@ -21,7 +21,7 @@ From version 1.6.0, the app offers updates itself. After a switch, if 30 minutes
 
 Before running a download, the app checks it against the SHA-256 that GitHub publishes for the file. From version 1.7.0 it also requires a signature made with the project's private key, which is not stored on GitHub, so taking over the GitHub account is not enough to push an update to installed copies. This is not a Windows code-signing certificate: it does not change what Windows shows when you download the setup yourself.
 
-To update by hand, or from an older version, run the newest setup EXE. You do not need to uninstall, unpin or pin again: it replaces the script and shortcuts, points an existing Switch Browser taskbar icon at the new install and redraws its icon. The first click right after an update may do nothing; click it again.
+To update by hand, or from an older version, run the newest setup EXE. It recognises an existing install and a pinned button, and leaves out the steps you have already done. You do not need to uninstall, unpin or pin again: it replaces the script and shortcuts, points an existing Switch Browser taskbar icon at the new install and redraws its icon. The first click right after an update may do nothing; click it again.
 
 ## Use
 
@@ -44,7 +44,7 @@ The icon shows which browser is your default:
 | A lion shield in red, green and yellow, with a black-lined face | Brave |
 | A red, yellow and green ring with an orange lion in the middle | Google Chrome |
 
-It is drawn on your PC from the icons of your installed browsers; this project contains no Brave or Google artwork. The icon changes when you use Switch Browser. If you change the default in Windows Settings instead, it catches up the next time you click the button.
+It is drawn on your PC from the icons of your installed browsers (the setup program does the same for its pictures); this project contains no Brave or Google artwork. The icon changes when you use Switch Browser. If you change the default in Windows Settings instead, it catches up the next time you click the button.
 
 ## Requirements
 
@@ -59,7 +59,7 @@ The script opens the browser's page in Windows Settings, makes that window trans
 
 The installer:
 
-- copies `Switch-Browser.ps1`, `Update.ps1`, `Banner.ps1` and the public update keys to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\`
+- copies `Switch-Browser.ps1`, `Update.ps1`, `Banner.ps1`, the public update keys, the license and the terms to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\`
 - creates a **Switch Browser** shortcut on the desktop and in the Start menu
 - draws the icon for your current default browser into `%LOCALAPPDATA%\AutomaticBrowserSwitcher\`
 
@@ -74,13 +74,17 @@ After a switch, the script redraws the icon and points the shortcuts and taskbar
 | No **Pin to taskbar** in the menu | Drag the desktop icon onto the taskbar. |
 | A click on the taskbar icon does nothing, or starts late | Known issue. If nothing drops from the top after a few seconds, click again. |
 
+## Privacy
+
+No account, analytics or tracking. The only internet use is the update check with GitHub. Details and terms: [setup/TERMS.txt](setup/TERMS.txt).
+
 ## Uninstall
 
 Unpin the taskbar icon first. Then open **Settings** > **Apps** > **Installed apps**, find **Automatic Browser Switcher** and uninstall it.
 
 ## Build the installer
 
-Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run `ISCC.exe installer.iss`. The EXE is written to `dist\`.
+Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run `ISCC.exe installer.iss`. The EXE is written to `dist\`. The setup program's own artwork is in `setup\`; `setup\Make-Art.ps1` redraws it. `ISCC.exe /DPreview installer.iss` builds a setup for looking at the pages, which touches no pins, shortcuts or settings; never publish that one.
 
 ## Releasing (maintainer)
 
@@ -98,6 +102,8 @@ You are welcome to fork this and build on it. Before you give your build to anyo
 2. Run `tools\New-SigningKeys.ps1` in PowerShell 7. It replaces `update-keys.json` with your public keys; commit that file. Never commit the private keys.
 3. In `installer.iss`, change `AppId` to a new GUID, and change `AppName`, `AppPublisher`, `AppPublisherURL` and `UninstallDisplayName`. Put the same GUID in `Get-InstalledVersion` in `Update.ps1`, or your app will never check for updates.
 4. So that your app and this one can be installed side by side, also replace the name `AutomaticBrowserSwitcher` (install folder, data folder, mutex and setup file name, in the scripts, `installer.iss` and `tools\`) and the **Switch Browser** shortcut name. The installer repoints any taskbar pin that runs a `Switch-Browser.ps1`, so rename the script too.
+
+Also put your own name, links and privacy details in `setup\TERMS.txt`.
 
 Keep the copyright line in `LICENSE`; you may add your own beside it.
 
