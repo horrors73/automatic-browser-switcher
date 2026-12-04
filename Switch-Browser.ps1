@@ -3,12 +3,16 @@
 # The Settings window is kept invisible and a banner at the top center reports progress.
 # The taskbar icon then shows which browser is the default.
 # -UpdateIcon only redraws that icon, without switching (the installer uses this).
-param([switch]$UpdateIcon)
+# -SetupArt only draws the pictures for the setup program into the given folder.
+param([switch]$UpdateIcon, [string]$SetupArt)
 $ErrorActionPreference = 'Stop'
 
 # Ignore a second click while a switch is already running.
 $mutex = New-Object System.Threading.Mutex($false, 'Local\AutomaticBrowserSwitcher')
-try { if (-not $mutex.WaitOne(0)) { exit 0 } } catch [System.Threading.AbandonedMutexException] { }
+# Drawing the setup pictures switches nothing, so it does not wait its turn.
+if (-not $SetupArt) {
+    try { if (-not $mutex.WaitOne(0)) { exit 0 } } catch [System.Threading.AbandonedMutexException] { }
+}
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
@@ -262,6 +266,53 @@ function Update-ShortcutIcons([string]$Default) {
     foreach ($link in $links) { $link.IconLocation = "$icon,0"; $link.Save() }
     # Only this notification made the taskbar redraw the icon every time.
     [SwitchWin]::SHChangeNotify(0x08000000, 0x1000, [IntPtr]::Zero, [IntPtr]::Zero)
+}
+
+# The two taskbar icons on the setup program's colours, drawn from this PC's browsers.
+function New-SetupArt([string]$Folder) {
+    $icons = foreach ($browser in 'Brave', 'Google Chrome') {
+        $file = "$Folder\art-$($browser[0]).ico"
+        New-SwitchIcon $browser $file
+        $decoder = [Windows.Media.Imaging.BitmapDecoder]::Create([uri]$file, 'None', 'OnLoad')
+        $encoder = New-Object Windows.Media.Imaging.PngBitmapEncoder
+        $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create(($decoder.Frames | Where-Object PixelWidth -eq 256 | Select-Object -First 1)))
+        $stream = New-Object System.IO.MemoryStream
+        $encoder.Save($stream)
+        New-Object System.Drawing.Bitmap($stream)
+    }
+    $top = [System.Drawing.ColorTranslator]::FromHtml('#24365F')
+    $bottom = [System.Drawing.ColorTranslator]::FromHtml('#0F1422')
+
+    # The tall picture: Brave default above, Chrome default below, a blue drop between.
+    $side = New-Object System.Drawing.Bitmap(492, 942)
+    $g = [System.Drawing.Graphics]::FromImage($side)
+    Set-Quality $g
+    $area = New-Object System.Drawing.Rectangle(0, 0, 492, 942)
+    $g.FillRectangle((New-Object System.Drawing.Drawing2D.LinearGradientBrush($area, $top, $bottom, [single]90)), $area)
+    $g.DrawImage($icons[0], 121, 160, 250, 250)
+    $blue = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml('#4285F4'))
+    $g.FillEllipse($blue, 233, 442, 26, 26)
+    $g.FillEllipse($blue, 228, 483, 36, 36)
+    $g.FillEllipse($blue, 233, 534, 26, 26)
+    $g.DrawImage($icons[1], 121, 592, 250, 250)
+    $side.Save("$Folder\side.bmp", [System.Drawing.Imaging.ImageFormat]::Bmp)
+    $g.Dispose(); $side.Dispose()
+
+    # The small picture in the header: the icon for the current default.
+    $small = New-Object System.Drawing.Bitmap(174, 174)
+    $g = [System.Drawing.Graphics]::FromImage($small)
+    Set-Quality $g
+    $g.Clear([System.Drawing.ColorTranslator]::FromHtml('#121826'))
+    $current = if ((Get-DefaultProgId) -like 'Brave*') { 0 } else { 1 }
+    $g.DrawImage($icons[$current], 12, 12, 150, 150)
+    $small.Save("$Folder\small.bmp", [System.Drawing.Imaging.ImageFormat]::Bmp)
+    $g.Dispose(); $small.Dispose()
+    $icons | ForEach-Object { $_.Dispose() }
+}
+
+if ($SetupArt) {
+    New-SetupArt $SetupArt
+    exit 0
 }
 
 if ($UpdateIcon) {
