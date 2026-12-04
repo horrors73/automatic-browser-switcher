@@ -2,7 +2,7 @@
 # Signs the built setup file (run yourself; it asks for your passphrase).
 # Writes <setup>.sig next to it. Upload both files to the GitHub release.
 param(
-    [string]$Key = "$env:USERPROFILE\AutomaticBrowserSwitcher-keys\signing-main.key",
+    [string]$Key = "$env:USERPROFILE\AutomaticBrowserSwitcher-keys\BrowserSwitcher-main-signing.key",
     [string]$Setup = "$PSScriptRoot\..\dist\AutomaticBrowserSwitcher-Setup.exe",
     [string]$PublicFile = "$PSScriptRoot\..\update-keys.json",
     [string]$Version,

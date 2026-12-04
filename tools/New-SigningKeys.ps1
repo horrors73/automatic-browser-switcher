@@ -1,8 +1,8 @@
 #requires -Version 7
 # Creates the two update signing keys (run once, yourself, in your own PowerShell window).
 #
-#   signing-main.key    used for each release. Keep it in your password manager.
-#   signing-backup.key  only if the main key is lost or stolen. Keep it on an offline USB stick.
+#   BrowserSwitcher-main-signing.key    used for each release. Keep it in your password manager.
+#   BrowserSwitcher-backup-signing.key  only if the main key is lost or stolen. Keep it on an offline USB stick.
 #
 # The private keys are written outside the project. Only the public halves go into
 # update-keys.json, which ships with the app and is safe to publish.
@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 
 $project = [IO.Path]::GetFullPath("$PSScriptRoot\..")
 if ([IO.Path]::GetFullPath($KeyFolder).StartsWith($project, 'OrdinalIgnoreCase')) { throw 'Keep the private keys outside the project folder.' }
-if ((Test-Path "$KeyFolder\signing-main.key") -or (Test-Path "$KeyFolder\signing-backup.key")) {
+if ((Test-Path "$KeyFolder\BrowserSwitcher-main-signing.key") -or (Test-Path "$KeyFolder\BrowserSwitcher-backup-signing.key")) {
     throw "Keys already exist in $KeyFolder. Move them away first; they are not overwritten."
 }
 
@@ -36,7 +36,7 @@ if (-not $BackupPassphrase) { $BackupPassphrase = Read-NewPassphrase 'backup' }
 $null = New-Item -ItemType Directory -Force $KeyFolder
 $public = foreach ($entry in @(@('main', $MainPassphrase), @('backup', $BackupPassphrase))) {
     $rsa = [Security.Cryptography.RSA]::Create(3072)
-    [IO.File]::WriteAllBytes("$KeyFolder\signing-$($entry[0]).key", [SigningKey]::Export($rsa, (ConvertTo-Plain $entry[1])))
+    [IO.File]::WriteAllBytes("$KeyFolder\BrowserSwitcher-$($entry[0])-signing.key", [SigningKey]::Export($rsa, (ConvertTo-Plain $entry[1])))
     $parts = $rsa.ExportParameters($false)
     [ordered]@{ name = $entry[0]; modulus = [Convert]::ToBase64String($parts.Modulus); exponent = [Convert]::ToBase64String($parts.Exponent) }
     $rsa.Dispose()
@@ -48,6 +48,6 @@ Write-Host "Private keys: $KeyFolder"
 Write-Host "Public keys:  $([IO.Path]::GetFullPath($PublicFile))"
 Write-Host ''
 Write-Host 'Now:'
-Write-Host '  1. Save signing-main.key and its passphrase in your password manager.'
-Write-Host '  2. Copy signing-backup.key to a USB stick, then delete it from this PC.'
+Write-Host '  1. Save BrowserSwitcher-main-signing.key and its passphrase in your password manager.'
+Write-Host '  2. Copy BrowserSwitcher-backup-signing.key to a USB stick, then delete it from this PC.'
 Write-Host '  3. Never put either .key file in the project, in cloud storage or in a message.'
