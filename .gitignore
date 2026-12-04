@@ -1,1 +1,3 @@
 dist/
+# private signing keys must never be committed
+*.key
