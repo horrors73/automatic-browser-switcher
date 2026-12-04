@@ -2,7 +2,7 @@
 ; Output: dist\AutomaticBrowserSwitcher-Setup.exe
 
 #ifndef AppVer
-  #define AppVer "1.6.1"
+  #define AppVer "1.7.0"
 #endif
 
 [Setup]
@@ -31,6 +31,9 @@ FinishedLabelNoIcons=Switch Browser is installed.
 [Files]
 Source: "Switch-Browser.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Update.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Banner.ps1"; DestDir: "{app}"; Flags: ignoreversion
+; Public keys for checking updates (create with tools\New-SigningKeys.ps1)
+Source: "update-keys.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
