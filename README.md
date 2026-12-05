@@ -17,7 +17,7 @@ Windows does not let installers pin to the taskbar, so you do that last click yo
 
 ## Updating
 
-From version 1.6.0, the app offers updates itself. After a switch, if 30 minutes or more have passed since the last check, it asks GitHub (versions before 1.7.1 check once a day) for the latest version. If there is a newer one, a capsule asks whether to update. Nothing is downloaded or installed unless you press **Update**; **Not now**, or no answer, asks again at the next check.
+From version 1.6.0, the app offers updates itself. After every successful switch it asks GitHub for the latest version (older versions check less often: every 30 minutes at most from 1.7.1, once a day before that). If there is a newer one, a capsule asks whether to update. Nothing is downloaded or installed unless you press **Update**; **Not now**, or no answer, asks again at the next check.
 
 Before running a download, the app checks it against the SHA-256 that GitHub publishes for the file. From version 1.7.0 it also requires a signature made with the project's private key, which is not stored on GitHub, so taking over the GitHub account is not enough to push an update to installed copies. This is not a Windows code-signing certificate: it does not change what Windows shows when you download the setup yourself.
 
@@ -45,6 +45,8 @@ The icon shows which browser is your default:
 | A red, yellow and green ring with an orange lion in the middle | Google Chrome |
 
 It is drawn on your PC from the icons of your installed browsers (the setup program does the same for its pictures). The only Brave or Google artwork in this project is the setup file's own icon (`setup\app.ico`): the Brave lion in Chrome's colours, a modified version of their logos. The icon changes when you use Switch Browser. If you change the default in Windows Settings instead, it catches up the next time you click the button.
+
+Changes in each version, and what the branches hold: [CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 
@@ -92,7 +94,7 @@ One time: run `tools\New-SigningKeys.ps1` in PowerShell 7 and follow what it pri
 
 Optional: `tools\Save-Passphrase.ps1` stores the main key's passphrase on this PC, encrypted for your Windows account, so that signing does not ask for it.
 
-For each release: raise `AppVer` in `installer.iss`, build, run `tools\Sign-Release.ps1`, then publish a GitHub release tagged `v<version>` with both `AutomaticBrowserSwitcher-Setup.exe` and `AutomaticBrowserSwitcher-Setup.exe.sig`. The app ignores a release without the signature, and looks for exactly those two names. A copy of the EXE named with the version and release name (`ReleaseName` in `installer.iss`) may be attached as well.
+For each release: raise `AppVer` in `installer.iss`, set `ReleaseName` (it may be empty), add the version to `CHANGELOG.md`, build, run `tools\Sign-Release.ps1`, then publish a GitHub release tagged `v<version>` with both `AutomaticBrowserSwitcher-Setup.exe` and `AutomaticBrowserSwitcher-Setup.exe.sig`. The app ignores a release without the signature, and looks for exactly those two names. A copy of the EXE named with the version and release name (`ReleaseName` in `installer.iss`) may be attached as well.
 
 ## Forking
 

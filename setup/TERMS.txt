@@ -10,12 +10,12 @@ PRIVACY
 - It does not read your browsing history, bookmarks, passwords or cookies.
 - It reads which browser is the default, the two browsers' icons and its own
   shortcuts.
-- On this PC it keeps its icons, the time of the last update check and, if a
-  switch ever got stuck, a short note saying at which step.
-- The only internet use is the update check: after a switch, at most every 30
-  minutes, it asks GitHub for the latest release. GitHub receives your IP
-  address and the app's name, under GitHub's own privacy statement. There is
-  currently no setting to turn this check off.
+- On this PC it keeps its icons and, if a switch ever got stuck, a short note
+  saying at which step.
+- The only internet use is for updates: after every successful switch it asks
+  GitHub for the latest release. GitHub receives your IP address and the app's
+  name, under GitHub's own privacy statement. There is currently no setting to
+  turn this check off.
 
 SECURITY
 - Installs for your Windows account only and needs no administrator rights.
