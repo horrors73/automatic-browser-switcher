@@ -2,8 +2,10 @@
 ; Output: dist\AutomaticBrowserSwitcher-Setup.exe
 
 #ifndef AppVer
-  #define AppVer "1.8.1"
+  #define AppVer "1.8.2"
 #endif
+; The name of this release, shown in the setup file's properties. Change it with AppVer.
+#define ReleaseName "theNewtralizer"
 ; Raise this when setup\TERMS.txt changes, so that people are shown the new text.
 #define TermsVersion "1"
 ; /DPreview builds a setup for looking at the pages: it installs into its own folder and
@@ -20,6 +22,11 @@ AppName=Automatic Browser Switcher
 AppVersion={#AppVer}
 AppPublisher=horrors73
 AppPublisherURL=https://github.com/horrors73/automatic-browser-switcher
+; What Windows shows under Properties > Details of the setup file
+VersionInfoVersion={#AppVer}
+VersionInfoDescription=Automatic Browser Switcher {#AppVer} {#ReleaseName} Setup
+VersionInfoProductName=Automatic Browser Switcher
+VersionInfoProductTextVersion={#AppVer} {#ReleaseName}
 ; Installs for the current user only, so no administrator rights are needed
 PrivilegesRequired=lowest
 #ifdef Preview

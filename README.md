@@ -33,7 +33,7 @@ Click **Switch Browser** on the taskbar:
 | Google Chrome | Brave |
 | Any other browser | Brave |
 
-A small glass capsule drops in from the top of the screen. Once the default has changed, the browser icon slides across it in a blue drop: Brave is on the left, Chrome on the right. It takes a few seconds. Settings opens invisibly in the background and may take keyboard focus, so wait for **... is default** before typing. If you already have Settings open, it is closed. If the switch fails, the capsule shakes, turns its edge red and stays until you click it.
+A small glass capsule drops in from the top of the screen. Once the default has changed, the browser icon slides across it in a blue drop: Brave is on the left, Chrome on the right. It takes a few seconds. From version 1.8.2, Settings starts while the capsule is still falling, and the icons are redrawn only when a browser or the app has changed, so the default changes sooner. Settings opens invisibly in the background and may take keyboard focus, so wait for **... is default** before typing. If you already have Settings open, it is closed. If the switch fails, the capsule shakes, turns its edge red and stays until you click it.
 
 ## The icon
 
@@ -44,7 +44,7 @@ The icon shows which browser is your default:
 | A lion shield in red, green and yellow, with a black-lined face | Brave |
 | A red, yellow and green ring with an orange lion in the middle | Google Chrome |
 
-It is drawn on your PC from the icons of your installed browsers (the setup program does the same for its pictures); The one exception is the setup file's own icon (`setup\app.ico`): the Brave lion in Chrome's colours, a modified version of their logos. The icon changes when you use Switch Browser. If you change the default in Windows Settings instead, it catches up the next time you click the button.
+It is drawn on your PC from the icons of your installed browsers (the setup program does the same for its pictures). The only Brave or Google artwork in this project is the setup file's own icon (`setup\app.ico`): the Brave lion in Chrome's colours, a modified version of their logos. The icon changes when you use Switch Browser. If you change the default in Windows Settings instead, it catches up the next time you click the button.
 
 ## Requirements
 
@@ -63,7 +63,7 @@ The installer:
 - creates a **Switch Browser** shortcut on the desktop and in the Start menu
 - draws the icon for your current default browser into `%LOCALAPPDATA%\AutomaticBrowserSwitcher\`
 
-After a switch, the script redraws the icon and points the shortcuts and taskbar pin at it.
+After a switch, the script points the shortcuts and taskbar pin at the icon for the new default, redrawing it only if needed.
 
 ## Troubleshooting
 
@@ -92,7 +92,7 @@ One time: run `tools\New-SigningKeys.ps1` in PowerShell 7 and follow what it pri
 
 Optional: `tools\Save-Passphrase.ps1` stores the main key's passphrase on this PC, encrypted for your Windows account, so that signing does not ask for it.
 
-For each release: raise `AppVer` in `installer.iss`, build, run `tools\Sign-Release.ps1`, then publish a GitHub release tagged `v<version>` with both `AutomaticBrowserSwitcher-Setup.exe` and `AutomaticBrowserSwitcher-Setup.exe.sig`. The app ignores a release without the signature.
+For each release: raise `AppVer` in `installer.iss`, build, run `tools\Sign-Release.ps1`, then publish a GitHub release tagged `v<version>` with both `AutomaticBrowserSwitcher-Setup.exe` and `AutomaticBrowserSwitcher-Setup.exe.sig`. The app ignores a release without the signature, and looks for exactly those two names. A copy of the EXE named with the version and release name (`ReleaseName` in `installer.iss`) may be attached as well.
 
 ## Forking
 
