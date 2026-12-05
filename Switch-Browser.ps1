@@ -247,6 +247,24 @@ function New-SwitchIcon([string]$Default, $Path) {
     [System.IO.File]::WriteAllBytes($Path, $out.ToArray())
 }
 
+# Draws the icon only when the saved one is out of date: a note beside it records which
+# browser files and which version of this script it was drawn from.
+function Save-SwitchIcon([string]$Default, [string]$Path) {
+    $files = foreach ($browser in 'Brave', 'Google Chrome') {
+        $value = (Get-ItemProperty "HKLM:\SOFTWARE\Clients\StartMenuInternet\$browser\DefaultIcon").'(default)'
+        ($value -replace ',\s*-?\d+$').Trim('"')
+    }
+    $drawnFrom = (@($files) + $PSCommandPath | ForEach-Object {
+        $file = Get-Item -LiteralPath $_
+        "$($file.FullName)|$($file.Length)|$($file.LastWriteTimeUtc.Ticks)"
+    }) -join ';'
+    $note = "$Path.from"
+    if ((Test-Path -LiteralPath $Path) -and (Test-Path -LiteralPath $note) -and
+        [string](Get-Content -LiteralPath $note -TotalCount 1) -eq $drawnFrom) { return }
+    New-SwitchIcon $Default $Path
+    Set-Content -LiteralPath $note $drawnFrom
+}
+
 # Points the Switch Browser shortcuts (taskbar pin, desktop, Start menu) at the icon
 # for the current default browser. A pin made from the desktop shortcut copies its icon.
 function Update-ShortcutIcons([string]$Default) {
@@ -261,7 +279,7 @@ function Update-ShortcutIcons([string]$Default) {
     $folder = "$env:LOCALAPPDATA\AutomaticBrowserSwitcher"
     $null = New-Item -ItemType Directory -Force $folder
     $icon = if ($Default -like '*Brave*') { "$folder\default-is-brave.ico" } else { "$folder\default-is-chrome.ico" }
-    New-SwitchIcon $(if ($Default -like '*Brave*') { 'Brave' } else { 'Google Chrome' }) $icon
+    Save-SwitchIcon $(if ($Default -like '*Brave*') { 'Brave' } else { 'Google Chrome' }) $icon
 
     foreach ($link in $links) { $link.IconLocation = "$icon,0"; $link.Save() }
     # Only this notification made the taskbar redraw the icon every time.
@@ -345,7 +363,9 @@ try {
     Set-Card $banner "Switching to $short" 'A few seconds' busy
     [SwitchWin]::Step = 'showing the card'
     Show-Card $banner
-    Wait-Card $banner 900
+    # Settings starts while the capsule is still falling.
+    $falling = [Diagnostics.Stopwatch]::StartNew()
+    Wait-Card $banner 60
     [SwitchWin]::Step = 'opening Settings'
 
     [SwitchWin]::Hold()
@@ -354,6 +374,8 @@ try {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     while ([SwitchWin]::Window -eq [IntPtr]::Zero -and $clock.ElapsedMilliseconds -lt 8000) { Wait-Card $banner 30 }
     if ([SwitchWin]::Window -eq [IntPtr]::Zero) { throw 'The Settings window did not open.' }
+    # Searching Settings holds up the card, so the drop finishes unfurling first.
+    while ($falling.ElapsedMilliseconds -lt 900) { Wait-Card $banner 30 }
     $byId = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'SystemSettings_DefaultApps_DefaultBrowserWithPinToStartAndTaskbarAction_Button')
     $window = [System.Windows.Automation.AutomationElement]::FromHandle([SwitchWin]::Window)
 
