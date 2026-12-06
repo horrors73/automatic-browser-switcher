@@ -66,11 +66,16 @@ function Get-Default { (Get-ItemProperty $key -ErrorAction SilentlyContinue).Pro
 $server = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
 $server.Start()
 $port = $server.LocalEndpoint.Port
+# Browsers open connections in advance and send the request later, so every open
+# connection is watched and answered when its request arrives.
+$script:open = New-Object Collections.ArrayList
 function Wait-Page([string]$Id, [double]$Seconds = 15) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     while ($clock.Elapsed.TotalSeconds -lt $Seconds) {
-        if (-not $server.Pending()) { Start-Sleep -Milliseconds 2; continue }
-        $client = $server.AcceptTcpClient()
+        while ($server.Pending()) { $null = $script:open.Add($server.AcceptTcpClient()) }
+        $client = $script:open | Where-Object { $_.Available -gt 0 } | Select-Object -First 1
+        if (-not $client) { Start-Sleep -Milliseconds 2; continue }
+        $script:open.Remove($client)
         try {
             $client.ReceiveTimeout = 2000
             $stream = $client.GetStream()
@@ -169,4 +174,4 @@ try {
     "links that landed in the wrong browser or never arrived: $wrong"
     "Windows default is still the router: $((Get-Default) -eq $routerId)"
 }
-finally { $server.Stop() }
+finally { $script:open | ForEach-Object { $_.Close() }; $server.Stop() }

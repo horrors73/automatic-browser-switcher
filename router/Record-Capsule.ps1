@@ -1,6 +1,7 @@
 # Records the capsule during one switch and saves a sheet of 12 frames, so the animation
 # can be checked without watching the screen. It really switches where links go; run it
-# twice to switch back. EXPERIMENT - never release from this branch.param([string]$Out = $env:TEMP)
+# twice to switch back. EXPERIMENT - never release from this branch.
+param([string]$Out = $env:TEMP)
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type 'using System.Runtime.InteropServices; public static class Dpi { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }'
 $null = [Dpi]::SetProcessDPIAware()

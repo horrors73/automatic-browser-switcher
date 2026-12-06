@@ -73,6 +73,27 @@ To try it: `router\Install-RouterTest.ps1 -MakeDefault`, then use the **Switch B
 | Released app on SPIDER, for comparison | Default changed after 5.0 to 5.3 s; ended about 9 s |
 | Uninstall with restore to Brave | http and https back on Brave; nothing left behind |
 
+Round 2 on SPIDER (4e57c88), both browsers running:
+
+| Test | Result |
+|---|---|
+| 15 link cases; router start | All ok; 63 to 81 ms |
+| Links through the router, 4 rounds | All in the right browser; 197 to 534 ms (the first slowest) |
+| Switch, 4 times | Saved after 0.19 to 0.28 s; capsule closed 3.3 to 3.4 s; 67 MB |
+| 5 links at once | All 5 in the right browser |
+| Capsule frames, twice | Complete at every stage, nothing frozen or missing (capture at about 14 frames a second, so not a true smoothness measure) |
+| Uninstall with restore to Brave | http and https back on Brave; router removed |
+| Found | A bug in `Record-Capsule.ps1` (fixed), and a Settings window on screen, most likely left by the round 1 helper before decision 11. Left open in case it was the user's |
+
+### Soak on the main PC
+
+| Test | Result |
+|---|---|
+| 10 rounds of a link plus a switch, then 5 links at once | All 15 links in the right browser; links 123 to 183 ms; switches saved after 0.11 to 0.16 s |
+| An earlier run showed Brave links taking exactly 2 s | Caused by the test's own web server (it waited on a connection Brave opens in advance). Fixed in `Test-Router.ps1`; the rerun was clean |
+
+Not tested: a first switch right after a restart or long idle (expected slower because the window code loads cold; SPIDER's first switches took up to 0.46 s), and links from apps other than the Windows shell (they use the same Windows mechanism as the tests).
+
 ## What a real release would still need (not started; the user decides)
 
 - Fold the router into the installer as an option, with its own terms text (it sees every link, never records them).
