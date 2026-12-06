@@ -92,14 +92,15 @@ static class Browsers
         else File.Move(temp, Names.ChoiceFile);
     }
 
-    public static string DefaultProgId()
+    public static string DefaultProgId(string scheme)
     {
-        const string root = @"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\";
+        string root = @"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\" + scheme + @"\";
         return Read(Registry.CurrentUser, root + @"UserChoiceLatest\ProgId", "ProgId")
             ?? Read(Registry.CurrentUser, root + "UserChoice", "ProgId") ?? "";
     }
 
-    public static bool RouterIsDefault() { return DefaultProgId() == Names.ProgId; }
+    // Both kinds of web link must come here.
+    public static bool RouterIsDefault() { return DefaultProgId("https") == Names.ProgId && DefaultProgId("http") == Names.ProgId; }
 
     // Splits a registered command into the program and the rest.
     public static bool Split(string command, out string exe, out string rest)

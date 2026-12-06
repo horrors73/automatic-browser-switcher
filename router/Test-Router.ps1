@@ -78,13 +78,16 @@ function Wait-Page([string]$Id, [double]$Seconds = 15) {
             $first = $reader.ReadLine(); $headers = @{}
             while ($line = $reader.ReadLine()) { $name, $value = $line -split ':\s*', 2; $headers[$name.ToLower()] = $value }
             $body = "<title>router test $Id</title>router test page $Id - you can close this tab"
-            $status = if ($first -like "*/router-test/$Id*") { '200 OK' } else { '404 Not Found' }
+            $status = if ($first -like '*/router-test/*') { '200 OK' } else { '404 Not Found' }
             $bytes = [Text.Encoding]::ASCII.GetBytes("HTTP/1.1 $status`r`nContent-Type: text/html`r`nContent-Length: $($body.Length)`r`nConnection: close`r`n`r`n$body")
             $stream.Write($bytes, 0, $bytes.Length)
             if ($status -eq '200 OK') {
                 $ua = [string]$headers['sec-ch-ua']
                 $browser = if ($ua -match 'Brave') { 'Brave' } elseif ($ua -match 'Google Chrome') { 'Google Chrome' } else { "other ($ua)" }
-                return [pscustomobject]@{ Browser = $browser; Seconds = $clock.Elapsed.TotalSeconds }
+                # Every test page is recorded, so pages that arrive out of order are not lost.
+                $hit = [pscustomobject]@{ Browser = $browser; Seconds = $clock.Elapsed.TotalSeconds; Path = ($first -split ' ')[1] }
+                $script:seen += $hit
+                if ($first -like "*/router-test/$Id*") { return $hit }
             }
         }
         catch { }
@@ -94,6 +97,8 @@ function Wait-Page([string]$Id, [double]$Seconds = 15) {
 }
 function Get-Running { "brave:$(@(Get-Process brave -ErrorAction SilentlyContinue).Count -gt 0) chrome:$(@(Get-Process chrome -ErrorAction SilentlyContinue).Count -gt 0)" }
 $stamp = [datetime]::Now.ToString('HHmmss')
+$script:seen = @()
+'Test pages open as new tabs in your browsers; you can close them afterwards.'
 
 try {
     if ($Baseline) {
@@ -135,11 +140,33 @@ try {
         Remove-Item Env:\ROUTER_TRACE
         $at = @{}; foreach ($line in Get-Content $trace -ErrorAction SilentlyContinue) { $n, $v = $line -split ' '; $at[$n] = ([long]$v - $begin) / 1e7 }
         $now = Get-Content $choice
-        "switch {0}: {1} -> {2}  switched after {3:n2} s, capsule closed {4:n2} s, ended {5:n2} s, peak memory {6:n0} MB, exit {7}" -f $i, $expected, $now, $at.switched, $at.done, $c.Elapsed.TotalSeconds, ($peak / 1MB), $p.ExitCode
+        $label = if ($i -eq 1) { '  (first switch of this run)' } else { '' }
+        "switch {0}: {1} -> {2}  switched after {3:n2} s, capsule closed {4:n2} s, ended {5:n2} s, peak memory {6:n0} MB, exit {7}{8}" -f $i, $expected, $now, $at.switched, $at.done, $c.Elapsed.TotalSeconds, ($peak / 1MB), $p.ExitCode, $label
         if ($now -eq $expected) { throw 'the switch did not change the choice; stopping' }
         Start-Sleep 1
     }
-    "links that landed in the wrong browser: $wrong"
+    "--- 5 links at once: plain, very long, non-English characters, query and fragment, plain"
+    $expected = Get-Content $choice
+    $ids = 1..5 | ForEach-Object { "$stamp-burst-$_" }
+    $urls = @(
+        "http://localhost:$port/router-test/$($ids[0])",
+        "http://localhost:$port/router-test/$($ids[1])?q=$('a' * 3000)",
+        "http://localhost:$port/router-test/$($ids[2])/caf$([char]0xE9)-$([char]0xFC)ber",
+        "http://localhost:$port/router-test/$($ids[3])?a=1&b=2#part",
+        "http://localhost:$port/router-test/$($ids[4])")
+    $script:seen = @()
+    foreach ($u in $urls) { Start-Process $u }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    function Get-Missing { @($ids | Where-Object { $id = $_; -not ($script:seen | Where-Object { $_.Path -like "*/$id*" }) }) }
+    while ($clock.Elapsed.TotalSeconds -lt 20 -and (Get-Missing).Count) { $null = Wait-Page 'nothing-in-particular' 0.5 }
+    foreach ($id in $ids) {
+        $hit = $script:seen | Where-Object { $_.Path -like "*/$id*" } | Select-Object -First 1
+        $ok = $hit -and $hit.Browser -eq $expected
+        if (-not $ok) { $wrong++ }
+        $result = if (-not $hit) { 'NEVER ARRIVED' } elseif ($ok) { "requested by $($hit.Browser) ok" } else { "requested by $($hit.Browser) WRONG" }
+        "burst {0}: {1}" -f $id.Split('-')[-1], $result
+    }
+    "links that landed in the wrong browser or never arrived: $wrong"
     "Windows default is still the router: $((Get-Default) -eq $routerId)"
 }
 finally { $server.Stop() }
