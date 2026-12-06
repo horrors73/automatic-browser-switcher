@@ -1,7 +1,7 @@
 # Checks whether Brave or Chrome asks to be the default browser, by opening it with a
 # throwaway profile and capturing its window. Only those test windows are closed; the
 # user's own browser windows are never touched. EXPERIMENT - never release from this branch.
-param([Parameter(Mandatory)][ValidateSet('Brave', 'Chrome')][string]$Browser, [Parameter(Mandatory)][string]$Shot, [int]$Seconds = 8, [int]$Launches = 2, [switch]$OpenActionButton)
+param([Parameter(Mandatory)][ValidateSet('Brave', 'Chrome')][string]$Browser, [Parameter(Mandatory)][string]$Shot, [int]$Seconds = 8, [int]$Launches = 2, [switch]$OpenActionButton, [string]$Url = 'about:blank')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing @'
@@ -40,7 +40,7 @@ $null = New-Item -ItemType Directory $profile
 try {
     # Browsers hold some prompts back on a brand-new profile, so it is started more than once.
     foreach ($launch in 1..$Launches) {
-        $null = Start-Process $exe -ArgumentList "--user-data-dir=`"$profile`"", '--no-first-run', '--new-window', 'about:blank' -PassThru
+        $null = Start-Process $exe -ArgumentList "--user-data-dir=`"$profile`"", '--no-first-run', '--new-window', $Url -PassThru
         Start-Sleep $Seconds
         $ids = @(Get-CimInstance Win32_Process -Filter "Name='$(Split-Path $exe -Leaf)'" | Where-Object CommandLine -like "*$profile*" | ForEach-Object { [int]$_.ProcessId })
         if ($launch -lt $Launches) {

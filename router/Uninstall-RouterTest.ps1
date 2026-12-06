@@ -27,6 +27,23 @@ if (Test-Path $exe) {
     $p = Start-Process $exe -ArgumentList '--unregister' -PassThru -Wait
     if ($p.ExitCode -ne 0) { throw 'unregistering failed' }
 }
+# Undo the browser policies that Install-RouterTest.ps1 -QuietBrowsers created, and only those.
+$record = "$data\policies-set.txt"
+if (Test-Path $record) {
+    foreach ($line in Get-Content $record) {
+        $parts = $line -split '\|'
+        # Older records had no value name.
+        if ($parts.Count -eq 2) { $policy, $createdKey = $parts; $name = 'DefaultBrowserSettingEnabled' } else { $policy, $name, $createdKey = $parts }
+        Remove-ItemProperty $policy -Name $name -ErrorAction SilentlyContinue
+        $empty = (Test-Path $policy) -and -not (Get-Item $policy).Property -and -not (Get-ChildItem $policy)
+        if ($createdKey -eq 'True' -and $empty) { Remove-Item $policy }
+        "Removed the policy from $policy. Restart that browser for it to take effect."
+    }
+    # Remove a vendor folder too if it was left empty.
+    foreach ($vendor in 'HKCU:\Software\Policies\BraveSoftware', 'HKCU:\Software\Policies\Mozilla') {
+        if ((Test-Path $vendor) -and -not (Get-ChildItem $vendor) -and -not (Get-Item $vendor).Property) { Remove-Item $vendor }
+    }
+}
 $shell = New-Object -ComObject WScript.Shell
 $places = [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')
 Get-ChildItem $places -Filter *.lnk -ErrorAction SilentlyContinue |
