@@ -1,0 +1,21 @@
+# Builds the experimental link router into dist\SwitchRouter.exe with the C# compiler
+# that comes with Windows. EXPERIMENT - never release from this branch.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$out = "$root\dist"
+$null = New-Item -ItemType Directory -Force $out
+
+# The same capsule as the app: its XAML is lifted out of Banner.ps1.
+$banner = Get-Content "$root\Banner.ps1" -Raw
+$match = [regex]::Match($banner, "(?s)\[xml\]\`$xaml = @'\r?\n(.*?)\r?\n'@")
+if (-not $match.Success) { throw 'The card XAML was not found in Banner.ps1.' }
+Set-Content "$out\card.xaml" $match.Groups[1].Value -Encoding UTF8
+
+$framework = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+$references = @('PresentationFramework', 'PresentationCore', 'WindowsBase' |
+    ForEach-Object { "/reference:$framework\WPF\$_.dll" }) + "/reference:$framework\System.Xaml.dll"
+& "$framework\csc.exe" /nologo /target:winexe /optimize+ /platform:anycpu "/out:$out\SwitchRouter.exe" `
+    "/win32icon:$root\setup\app.ico" "/resource:$out\card.xaml,card.xaml" $references `
+    "$PSScriptRoot\SwitchRouter.cs" "$PSScriptRoot\Toggle.cs"
+if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
+"built $out\SwitchRouter.exe"
