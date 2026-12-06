@@ -27,23 +27,23 @@ if (Test-Path $exe) {
     $p = Start-Process $exe -ArgumentList '--unregister' -PassThru -Wait
     if ($p.ExitCode -ne 0) { throw 'unregistering failed' }
 }
-# Undo the browser policies that Install-RouterTest.ps1 -QuietBrowsers created, and only those.
-$record = "$data\policies-set.txt"
-if (Test-Path $record) {
-    foreach ($line in Get-Content $record) {
-        $parts = $line -split '\|'
-        # Older records had no value name.
-        if ($parts.Count -eq 2) { $policy, $createdKey = $parts; $name = 'DefaultBrowserSettingEnabled' } else { $policy, $name, $createdKey = $parts }
-        Remove-ItemProperty $policy -Name $name -ErrorAction SilentlyContinue
-        $empty = (Test-Path $policy) -and -not (Get-Item $policy).Property -and -not (Get-ChildItem $policy)
-        if ($createdKey -eq 'True' -and $empty) { Remove-Item $policy }
-        "Removed the policy from $policy. Restart that browser for it to take effect."
+# Runs Set-QuietBrowsers.ps1 for this user: directly if this account may write policies,
+# otherwise elevated (Windows asks for permission once).
+function Invoke-QuietBrowsers([switch]$Undo) {
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSScriptRoot\Set-QuietBrowsers.ps1`"", '-Sid', $sid, '-Record', "`"$data\policies-set.txt`"")
+    if ($Undo) { $argList += '-Undo' }
+    $writable = try { $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Policies', $true); [bool]$k } catch { $false } finally { if ($k) { $k.Close() } }
+    if ($writable) {
+        & "$PSScriptRoot\Set-QuietBrowsers.ps1" -Sid $sid -Record "$data\policies-set.txt" -Undo:$Undo
+        return
     }
-    # Remove a vendor folder too if it was left empty.
-    foreach ($vendor in 'HKCU:\Software\Policies\BraveSoftware', 'HKCU:\Software\Policies\Mozilla') {
-        if ((Test-Path $vendor) -and -not (Get-ChildItem $vendor) -and -not (Get-Item $vendor).Property) { Remove-Item $vendor }
-    }
-}
+    'Windows lets only administrators change browser policies, so it asks for permission now.'
+    try { $p = Start-Process powershell.exe -Verb RunAs -ArgumentList $argList -Wait -PassThru -WindowStyle Hidden }
+    catch { throw 'Permission was not given, so the browser policies were not changed.' }
+    if ($p.ExitCode -ne 0) { throw "Changing the browser policies failed (exit $($p.ExitCode))." }
+}# Undo the browser policies that -QuietBrowsers set, and only those (Windows may ask for permission).
+if (Test-Path "$data\policies-set.txt") { Invoke-QuietBrowsers -Undo }
 $shell = New-Object -ComObject WScript.Shell
 $places = [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')
 Get-ChildItem $places -Filter *.lnk -ErrorAction SilentlyContinue |

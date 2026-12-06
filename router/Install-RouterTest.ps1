@@ -3,8 +3,9 @@
 # It does not touch the installed Automatic Browser Switcher, its pin or its files.
 #   -MakeDefault    presses "Set default" in Settings for you (otherwise you press it).
 #   -QuietBrowsers  stops Brave, Chrome, Edge and Firefox asking to be the default, with
-#                   each one's per-user policy (Firefox: DontCheckDefaultBrowser). Brave, Chrome and Edge show
-#                   "Managed by your organization". Uninstall-RouterTest.ps1 undoes it.
+#                   each one's policy for this user (Firefox: DontCheckDefaultBrowser). Usually needs
+#                   admin: Windows asks once. Brave, Chrome and Edge show "Managed by your organization".
+#                   Uninstall-RouterTest.ps1 undoes it.
 param([switch]$MakeDefault, [switch]$QuietBrowsers)
 $ErrorActionPreference = 'Stop'
 $folder = "$env:LOCALAPPDATA\Programs\AutomaticBrowserSwitcherRouterTest"
@@ -13,6 +14,29 @@ $exe = "$folder\SwitchRouter.exe"
 $key = 'HKCU:\SOFTWARE\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoiceLatest\ProgId'
 $routerId = 'AutomaticBrowserSwitcherRouterTest.Link'
 
+# Runs Set-QuietBrowsers.ps1 for this user: directly if this account may write policies,
+# otherwise elevated (Windows asks for permission once).
+function Invoke-QuietBrowsers([switch]$Undo) {
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSScriptRoot\Set-QuietBrowsers.ps1`"", '-Sid', $sid, '-Record', "`"$data\policies-set.txt`"")
+    if ($Undo) { $argList += '-Undo' }
+    $writable = try { $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Policies', $true); [bool]$k } catch { $false } finally { if ($k) { $k.Close() } }
+    if ($writable) {
+        & "$PSScriptRoot\Set-QuietBrowsers.ps1" -Sid $sid -Record "$data\policies-set.txt" -Undo:$Undo
+        return
+    }
+    'Windows lets only administrators change browser policies, so it asks for permission now.'
+    try { $p = Start-Process powershell.exe -Verb RunAs -ArgumentList $argList -Wait -PassThru -WindowStyle Hidden }
+    catch { throw 'Permission was not given, so the browser policies were not changed.' }
+    if ($p.ExitCode -ne 0) { throw "Changing the browser policies failed (exit $($p.ExitCode))." }
+}
+# Policies first: if they cannot be set, nothing else is installed.
+if ($QuietBrowsers) {
+    $newData = -not (Test-Path $data)
+    $null = New-Item -ItemType Directory -Force $data
+    try { Invoke-QuietBrowsers } catch { if ($newData -and -not (Test-Path "$data\policies-set.txt")) { Remove-Item $data -Recurse }; throw }
+    'Restart Brave and Chrome for this to take effect. They will show "Managed by your organization".'
+}
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\build.ps1"
 if ($LASTEXITCODE -ne 0) { throw 'build failed' }
 if (Get-Process SwitchRouter -ErrorAction SilentlyContinue) { throw 'The router is running; wait a few seconds and try again.' }
@@ -38,28 +62,6 @@ $link.Arguments = '--toggle'
 $link.IconLocation = if (Test-Path $icon) { "$icon,0" } else { "$exe,0" }
 $link.Description = 'Experiment: switch where links open (Brave / Chrome)'
 $link.Save()
-if ($QuietBrowsers) {
-    # Only values this script creates are recorded, so that uninstalling removes exactly those.
-    $record = "$data\policies-set.txt"
-    # Each browser's own per-user policy. Edge uses the same name as Chrome; Firefox its own.
-    $policies = @(
-        @('HKCU:\Software\Policies\Google\Chrome', 'DefaultBrowserSettingEnabled', 0),
-        @('HKCU:\Software\Policies\BraveSoftware\Brave', 'DefaultBrowserSettingEnabled', 0),
-        @('HKCU:\Software\Policies\Microsoft\Edge', 'DefaultBrowserSettingEnabled', 0),
-        @('HKCU:\Software\Policies\Mozilla\Firefox', 'DontCheckDefaultBrowser', 1))
-    foreach ($p in $policies) {
-        $policy, $name, $value = $p
-        $createdKey = -not (Test-Path $policy)
-        if ((Get-ItemProperty $policy -ErrorAction SilentlyContinue).PSObject.Properties.Name -contains $name) {
-            "$policy already has $name; left as it is."
-            continue
-        }
-        if ($createdKey) { $null = New-Item $policy -Force }
-        New-ItemProperty $policy -Name $name -Value $value -PropertyType DWord | Out-Null
-        Add-Content $record "$policy|$name|$createdKey"
-    }
-    'Brave, Chrome, Edge and Firefox stop asking to be the default after you restart them. Brave, Chrome and Edge show "Managed by your organization".'
-}
 "Installed. Links will go to: $choice"
 'While the router is the default, do not use the normal Switch Browser button: it would make Brave or Chrome the default again.'
 
