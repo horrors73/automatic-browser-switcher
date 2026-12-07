@@ -62,6 +62,13 @@ $link.Arguments = '--toggle'
 $link.IconLocation = if (Test-Path $icon) { "$icon,0" } else { "$exe,0" }
 $link.Description = 'Experiment: switch where links open (Brave / Chrome)'
 $link.Save()
+# Settings, from the Start menu (also opened by the notification's gear).
+$settingsLink = $shell.CreateShortcut("$([Environment]::GetFolderPath('Programs'))\Switch Browser settings (router test).lnk")
+$settingsLink.TargetPath = $exe
+$settingsLink.Arguments = '--settings'
+$settingsLink.IconLocation = "$exe,0"
+$settingsLink.Description = 'Experiment: settings for the router test'
+$settingsLink.Save()
 "Installed. Links will go to: $choice"
 'While the router is the default, do not use the normal Switch Browser button: it would make Brave or Chrome the default again.'
 

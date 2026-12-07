@@ -43,12 +43,19 @@ static class LightToggle
             if (!preview) { Browsers.Choose(to); Trace.Mark("switched"); }
             var card = new LightCard("Links open in " + Browsers.Short(to), "No Settings needed", Shortcuts.Icon(to), false);
             var result = card.Run(Settings.ShowMs);
-            if (result == LightCard.Result.Gear) Trace.Mark("gear");   // the Settings window comes later
+            if (result == LightCard.Result.Gear) { Trace.Mark("gear"); OpenSettings(); }
             if (!preview) Shortcuts.Update(to);
             Trace.Mark("done");
             return 0;
         }
         finally { mutex.ReleaseMutex(); }
+    }
+
+    // In its own process, so this one can end and free its memory. Not while measuring.
+    public static void OpenSettings()
+    {
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ROUTER_TRACE"))) return;
+        Process.Start(Names.Exe, "--settings").Dispose();
     }
 }
 

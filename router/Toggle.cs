@@ -9,6 +9,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -54,6 +55,7 @@ static class Toggle
 
             string fromIcon = Shortcuts.Icon(from), toIcon = Shortcuts.Icon(to);
             if (fromIcon != null && toIcon != null) card.SetToggle(fromIcon, toIcon, to != "Brave");
+            card.AddGear(to != "Brave");
             card.Set("Switching to " + Browsers.Short(to), "Instant", "busy");
             card.Show();
             var onScreen = Stopwatch.StartNew();
@@ -61,9 +63,10 @@ static class Toggle
             card.MoveToggle();
             card.Set("Links open in " + Browsers.Short(to), "No Settings needed", "done");
             Trace.Mark("shown");
-            // On screen for Settings.ShowMs in all, including the 560 ms close.
-            card.Wait(Math.Max(0, Settings.ShowMs - 560 - (int)onScreen.ElapsedMilliseconds));
+            // On screen for Settings.ShowMs in all, including the 560 ms close, unless the gear is clicked.
+            while (onScreen.ElapsedMilliseconds < Settings.ShowMs - 560 && !card.GearClicked) card.Wait(50);
             card.Close();
+            if (card.GearClicked) { Trace.Mark("gear"); LightToggle.OpenSettings(); }
             Trace.Mark(card.FrameReport());
             if (!preview) Shortcuts.Update(to);
             Trace.Mark("done");
@@ -187,8 +190,33 @@ class Card
         target = toRight ? travel : 0;
     }
 
+    public bool GearClicked;
+    Button gear;
+
+    // The Settings button, at the end the icon does not land on. It appears with the words.
+    // A real button, so keyboard, screen readers and tests can use it too.
+    const string GearXaml =
+        "<Button xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' " +
+        "Width='30' Height='30' Cursor='Hand' ToolTip='Settings' AutomationProperties.Name='Settings' Focusable='False' " +
+        "Margin='9,0' VerticalAlignment='Center' Opacity='0'>" +
+        "<Button.Template><ControlTemplate TargetType='Button'>" +
+        "<Border x:Name='Face' CornerRadius='15' Background='#2EFFFFFF'>" +
+        "<TextBlock Text='&#xE713;' FontFamily='Segoe Fluent Icons, Segoe MDL2 Assets' FontSize='16' Foreground='White' " +
+        "HorizontalAlignment='Center' VerticalAlignment='Center'/></Border>" +
+        "<ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'>" +
+        "<Setter TargetName='Face' Property='Background' Value='#5CFFFFFF'/></Trigger></ControlTemplate.Triggers>" +
+        "</ControlTemplate></Button.Template></Button>";
+
+    public void AddGear(bool iconLandsRight)
+    {
+        gear = (Button)XamlReader.Parse(GearXaml);
+        gear.HorizontalAlignment = iconLandsRight ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        gear.Click += (s, e) => GearClicked = true;
+        ((Grid)Find<Border>("Card").Child).Children.Add(gear);
+    }
     public void MoveToggle()
     {
+        if (gear != null) { gear.Opacity = 1; gear.BeginAnimation(UIElement.OpacityProperty, Frames(0, 0, 520, 0, 860, 1)); }
         if (Find<Grid>("Knob").Visibility != Visibility.Visible) return;
         var knob = Find<Grid>("Knob");
         var ease = new CubicEase { EasingMode = EasingMode.EaseInOut };
@@ -262,6 +290,7 @@ class Card
         {
             var card = Find<Border>("Card");
             Find<DockPanel>("Content").BeginAnimation(UIElement.OpacityProperty, To(0, 120));
+            if (gear != null) gear.BeginAnimation(UIElement.OpacityProperty, To(0, 120));
             var fold = new CubicEase { EasingMode = EasingMode.EaseIn };
             card.BeginAnimation(FrameworkElement.WidthProperty, To(48, 260, fold));
             Find<Grid>("Knob").RenderTransform.BeginAnimation(TranslateTransform.XProperty, To(0, 260, fold));

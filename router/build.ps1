@@ -15,7 +15,7 @@ $framework = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $references = @('PresentationFramework', 'PresentationCore', 'WindowsBase' |
     ForEach-Object { "/reference:$framework\WPF\$_.dll" }) + "/reference:$framework\System.Xaml.dll" + "/reference:$framework\System.Drawing.dll"
 & "$framework\csc.exe" /nologo /target:winexe /optimize+ /platform:x86 "/out:$out\SwitchRouter.exe" `
-    "/win32icon:$root\setup\app.ico" "/resource:$out\card.xaml,card.xaml" $references `
-    "$PSScriptRoot\SwitchRouter.cs" "$PSScriptRoot\Toggle.cs" "$PSScriptRoot\LightToggle.cs" "$PSScriptRoot\LightPainter.cs"
+    "/win32icon:$root\setup\app.ico" "/resource:$out\card.xaml,card.xaml" "/resource:$PSScriptRoot\settings.xaml,settings.xaml" $references `
+    "$PSScriptRoot\SwitchRouter.cs" "$PSScriptRoot\Toggle.cs" "$PSScriptRoot\LightToggle.cs" "$PSScriptRoot\LightPainter.cs" "$PSScriptRoot\Policies.cs" "$PSScriptRoot\SettingsWindow.cs"
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
 "built $out\SwitchRouter.exe"

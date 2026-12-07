@@ -34,30 +34,64 @@ static class Hive
     public static readonly RegistryKey User = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
 }
 
-// Notification settings, one "name=value" per line in settings.txt. For now set by
-// router\Set-NotifySettings.ps1; later by the Settings window.
+// Notification settings, one "name=value" per line in settings.txt, set by the Settings
+// window (or router\Set-NotifySettings.ps1).
 static class Settings
 {
     public static readonly string Where = Path.Combine(Names.Data, "settings.txt");
-    static string Get(string name, string fallback)
+
+    static System.Collections.Generic.List<string[]> All()
     {
+        var all = new System.Collections.Generic.List<string[]>();
         try
         {
             foreach (string line in File.ReadAllLines(Where))
             {
                 int eq = line.IndexOf('=');
-                if (eq > 0 && line.Substring(0, eq).Trim().Equals(name, StringComparison.OrdinalIgnoreCase))
-                    return line.Substring(eq + 1).Trim().ToLowerInvariant();
+                if (eq > 0) all.Add(new[] { line.Substring(0, eq).Trim().ToLowerInvariant(), line.Substring(eq + 1).Trim().ToLowerInvariant() });
             }
         }
         catch { }
+        return all;
+    }
+
+    static string Get(string name, string fallback)
+    {
+        foreach (var pair in All()) if (pair[0] == name) return pair[1];
         return fallback;
     }
-    public static bool Light { get { return Get("style", "light") == "light"; } }
-    public static bool AtRight { get { return Get("position", "center") == "right"; } }
-    public const int ShowMs = 5000;
-}
 
+    public static void Set(string name, string value)
+    {
+        var all = All().Where(p => p[0] != name).ToList();
+        all.Add(new[] { name, value });
+        Directory.CreateDirectory(Names.Data);
+        File.WriteAllLines(Where, all.Select(p => p[0] + "=" + p[1]).ToArray());
+    }
+
+    // auto, rich or light.
+    public static string Style { get { string s = Get("style", "light"); return s == "rich" || s == "auto" ? s : "light"; } }
+    // Auto picks Light when Windows animations are off or battery saver is on, Rich otherwise.
+    public static bool Light { get { string s = Style; return s == "light" || (s == "auto" && Calm()); } }
+    public static bool AtRight { get { return Get("position", "center") == "right"; } }
+    public static int ShowMs
+    {
+        get { int s; return int.TryParse(Get("seconds", "5"), out s) && (s == 3 || s == 5 || s == 8) ? s * 1000 : 5000; }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct POWER { public byte AcLine, BatteryFlag, BatteryPercent, SaverOn; public int LifeTime, FullLifeTime; }
+    [DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out POWER status);
+    [DllImport("user32.dll")] static extern bool SystemParametersInfoW(uint action, uint param, ref int value, uint ini);
+    static bool Calm()
+    {
+        int animations = 1;
+        SystemParametersInfoW(0x1042, 0, ref animations, 0);        // SPI_GETCLIENTAREAANIMATION
+        POWER power;
+        bool saver = GetSystemPowerStatus(out power) && power.SaverOn == 1;
+        return animations == 0 || saver;
+    }
+}
 // Where notifications go: just below a maximised window's title bar, so its minimise,
 // maximise and close buttons are never covered.
 static class Placement
@@ -343,6 +377,9 @@ static class Program
                 // Show a notification without switching, for measuring.
                 case "--preview-rich": return Toggle.Run(true);
                 case "--preview-light": return LightToggle.Run(true);
+                case "--settings": return SettingsApp.Run();
+                // Run elevated by the Settings window: on|off, the user's SID, the record file.
+                case "--quiet-browsers": return QuietBrowsers.Apply(args[1] == "on", args[2], args[3]);
                 case "--register": return Registration.Register();
                 case "--unregister": return Registration.Unregister();
                 case "--status":
