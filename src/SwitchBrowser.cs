@@ -120,6 +120,23 @@ static class Native
     [DllImport("shell32.dll")] public static extern void SHChangeNotify(int id, uint flags, IntPtr a, IntPtr b);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int MessageBoxW(IntPtr h, string text, string caption, uint type);
     public static void Tell(string text) { MessageBoxW(IntPtr.Zero, text, Names.Title, 0x40); }
+
+    // Starts a program, or opens a page or link. Opening a page or link may start no new
+    // process (Process.Start then returns null), so the result is only disposed when there is one.
+    public static void Start(string target) { using (Process.Start(target)) { } }
+    public static void Start(string exe, string arguments) { using (Process.Start(exe, arguments)) { } }
+    public static void Start(ProcessStartInfo start) { using (Process.Start(start)) { } }
+
+    // Opens a page of Windows Settings. Windows finishes opening it in the background, so this
+    // waits for Settings to be running (up to 6 s): the program often ends right after.
+    public static void OpenSettings(string page)
+    {
+        Start(page);
+        var clock = Stopwatch.StartNew();
+        System.Threading.Thread.Sleep(800);
+        while (clock.ElapsedMilliseconds < 6000 && Process.GetProcessesByName("SystemSettings").Length == 0)
+            System.Threading.Thread.Sleep(200);
+    }
 }
 
 // Optional timings for tests: set ROUTER_TRACE to a file path.
@@ -255,7 +272,7 @@ static class Links
         if (!Plan(raw, out exe, out arguments, out reason)) { Native.Tell("This link was not opened. " + reason); return 1; }
         var start = new ProcessStartInfo(exe, arguments) { UseShellExecute = false };
         start.WorkingDirectory = Path.GetDirectoryName(exe);
-        Process.Start(start).Dispose();
+        Native.Start(start);
         return 0;
     }
 
@@ -264,7 +281,7 @@ static class Links
     {
         string browser = Browsers.Chosen(), exe, rest;
         if (browser == null || !Browsers.Split(Browsers.OpenCommand(browser), out exe, out rest)) { Native.Tell("Neither Brave nor Google Chrome is installed."); return 1; }
-        Process.Start(new ProcessStartInfo(exe, rest) { UseShellExecute = false }).Dispose();
+        Native.Start(new ProcessStartInfo(exe, rest) { UseShellExecute = false });
         return 0;
     }
 }
@@ -320,7 +337,7 @@ static class Registration
     {
         Register();
         if (!Browsers.RouterIsDefault())
-            Process.Start("ms-settings:defaultapps?registeredAppUser=" + Names.AppKey).Dispose();
+            Native.OpenSettings("ms-settings:defaultapps?registeredAppUser=" + Names.AppKey);
         return 0;
     }
 
@@ -470,6 +487,9 @@ static class Program
         }
         catch (Exception error)
         {
+            // The whole error, for finding the cause (the box shows only its message).
+            try { Directory.CreateDirectory(Names.Data); File.WriteAllText(Path.Combine(Names.Data, "last-error.txt"), DateTime.Now.ToString("s") + " " + string.Join(" ", args) + Environment.NewLine + error); }
+            catch { }
             Native.Tell(error.Message);
             return 2;
         }

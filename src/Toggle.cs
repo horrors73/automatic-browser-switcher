@@ -42,7 +42,7 @@ static class Toggle
                 var clock = Stopwatch.StartNew();
                 while (!clicked && clock.ElapsedMilliseconds < 10000) card.Wait(100);
                 card.Close();
-                if (clicked) Process.Start("ms-settings:defaultapps?registeredAppUser=" + Names.AppKey).Dispose();
+                if (clicked) Native.OpenSettings("ms-settings:defaultapps?registeredAppUser=" + Names.AppKey);
                 return 1;
             }
 

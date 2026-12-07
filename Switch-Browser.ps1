@@ -267,16 +267,18 @@ function New-SwitchIcon([string]$Default, $Path) {
 }
 
 # Draws the icon only when the saved one is out of date: a note beside it records which
-# browser files and which version of this script it was drawn from.
+# browser files and which version of the drawing it was drawn from.
 function Save-SwitchIcon([string]$Default, [string]$Path) {
     $files = foreach ($browser in 'Brave', 'Google Chrome') {
         $value = (Get-ItemProperty "HKLM:\SOFTWARE\Clients\StartMenuInternet\$browser\DefaultIcon").'(default)'
         ($value -replace ',\s*-?\d+$').Trim('"')
     }
-    $drawnFrom = (@($files) + $PSCommandPath | ForEach-Object {
+    # Raise IconDrawing when the drawing itself changes, so the icons are drawn again.
+    $IconDrawing = 'icons-2'
+    $drawnFrom = (@($files | ForEach-Object {
         $file = Get-Item -LiteralPath $_
         "$($file.FullName)|$($file.Length)|$($file.LastWriteTimeUtc.Ticks)"
-    }) -join ';'
+    }) + $IconDrawing) -join ';'
     $note = "$Path.from"
     if ((Test-Path -LiteralPath $Path) -and (Test-Path -LiteralPath $note) -and
         [string](Get-Content -LiteralPath $note -TotalCount 1) -eq $drawnFrom) { return }

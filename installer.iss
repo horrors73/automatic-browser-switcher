@@ -104,8 +104,7 @@ Type: filesandordirs; Name: "{localappdata}\AutomaticBrowserSwitcher"
 #ifndef Preview
 ; A new install: Windows Settings opens on Switch Browser's page, to press "Set default".
 Filename: "{app}\SwitchBrowser.exe"; Parameters: "--set-up"; Flags: nowait skipifsilent; Check: IsFresh
-; An update from 1.x, also a silent one: What's new, once.
-Filename: "{app}\SwitchBrowser.exe"; Parameters: "--whats-new"; Flags: nowait; Check: FromVersion1
+
 #endif
 Filename: "{win}\explorer.exe"; Parameters: "/select,""{userdesktop}\Switch Browser.lnk"""; Description: "Highlight the desktop icon so I can pin it"; Flags: postinstall nowait skipifsilent; Check: NotPinned
 
@@ -400,6 +399,8 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
 begin
 #ifndef Preview
   if CurStep = ssPostInstall then
@@ -412,6 +413,11 @@ begin
     // A silent update leaves this to What's new.
     if not WizardSilent() then
       RunApp('--quiet-browsers-on');
+    // An update from 1.x, also a silent one: What's new, once. Started last, when
+    // registering and the icons are done.
+    if FromVersion1() then
+      if not Exec(ExpandConstant('{app}\SwitchBrowser.exe'), '--whats-new', '', SW_SHOW, ewNoWait, Code) then
+        Log('Could not start What''s new.');
   end;
 #endif
 end;

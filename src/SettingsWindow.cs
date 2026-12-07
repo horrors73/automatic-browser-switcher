@@ -56,7 +56,7 @@ static class Dialogs
         return decoder.Frames.OrderBy(f => Math.Abs(f.PixelWidth - 48)).First();
     }
 
-    public static void Open(string target) { Process.Start(target).Dispose(); }
+    public static void Open(string target) { Native.Start(target); }
 
     // The installed app's uninstall entry (version, folder).
     public static string AppValue(string name)
@@ -92,7 +92,7 @@ static class SettingsApp
             Pick("Stay5", Settings.ShowMs == 5000, () => Settings.Set("seconds", "5"));
             Pick("Stay8", Settings.ShowMs == 8000, () => Settings.Set("seconds", "8"));
             Find<Button>("TryButton").Click += (s, e) =>
-                Process.Start(Names.Exe, Settings.Light ? "--preview-light" : "--preview-rich").Dispose();
+                Native.Start(Names.Exe, Settings.Light ? "--preview-light" : "--preview-rich");
 
             Find<Button>("FastSetUp").Click += (s, e) =>
             {
@@ -109,7 +109,7 @@ static class SettingsApp
                 if (!done) Find<TextBlock>("QuietNote").Text = "Not set up: Windows' permission was not given.";
             };
             Find<Button>("CheckNow").Click += (s, e) => CheckForUpdate();
-            Find<Button>("WhatsNewLink").Click += (s, e) => Process.Start(Names.Exe, "--whats-new show").Dispose();
+            Find<Button>("WhatsNewLink").Click += (s, e) => Native.Start(Names.Exe, "--whats-new show");
             Find<Button>("TermsLink").Click += (s, e) => OpenTerms();
             Find<Button>("PrivacyLink").Click += (s, e) => MessageBox.Show(w,
                 "Fast switching sends every web link through Switch Browser, which passes it straight to Brave or Chrome. " +

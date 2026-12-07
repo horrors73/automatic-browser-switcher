@@ -33,7 +33,7 @@ static class LightToggle
                 var fail = new LightCard(problem, "Click to open Settings", null, true);
                 var answer = fail.Run(10000);
                 if (answer != LightCard.Result.Timeout)
-                    Process.Start("ms-settings:defaultapps?registeredAppUser=" + Names.AppKey).Dispose();
+                    Native.OpenSettings("ms-settings:defaultapps?registeredAppUser=" + Names.AppKey);
                 return 1;
             }
 
@@ -54,7 +54,7 @@ static class LightToggle
     public static void OpenSettings()
     {
         if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ROUTER_TRACE"))) return;
-        Process.Start(Names.Exe, "--settings").Dispose();
+        Native.Start(Names.Exe, "--settings");
     }
 }
 
