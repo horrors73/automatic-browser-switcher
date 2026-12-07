@@ -23,10 +23,6 @@ if (Test-RouterInUse) {
 }
 if (Test-RouterInUse) { throw "Links still go to the router ($(Get-Default)), so nothing was removed. Run this again." }
 
-if (Test-Path $exe) {
-    $p = Start-Process $exe -ArgumentList '--unregister' -PassThru -Wait
-    if ($p.ExitCode -ne 0) { throw 'unregistering failed' }
-}
 # Runs Set-QuietBrowsers.ps1 for this user: directly if this account may write policies,
 # otherwise elevated (Windows asks for permission once).
 function Invoke-QuietBrowsers([switch]$Undo) {
@@ -42,8 +38,15 @@ function Invoke-QuietBrowsers([switch]$Undo) {
     try { $p = Start-Process powershell.exe -Verb RunAs -ArgumentList $argList -Wait -PassThru -WindowStyle Hidden }
     catch { throw 'Permission was not given, so the browser policies were not changed.' }
     if ($p.ExitCode -ne 0) { throw "Changing the browser policies failed (exit $($p.ExitCode))." }
-}# Undo the browser policies that -QuietBrowsers set, and only those (Windows may ask for permission).
+}
+
+# Policies first: if permission is refused, nothing else is removed, so a later run can finish.
 if (Test-Path "$data\policies-set.txt") { Invoke-QuietBrowsers -Undo }
+if (Test-Path $exe) {
+    $p = Start-Process $exe -ArgumentList '--unregister' -PassThru -Wait
+    if ($p.ExitCode -ne 0) { throw 'unregistering failed' }
+}
+
 $shell = New-Object -ComObject WScript.Shell
 $places = [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')
 Get-ChildItem $places -Filter *.lnk -ErrorAction SilentlyContinue |

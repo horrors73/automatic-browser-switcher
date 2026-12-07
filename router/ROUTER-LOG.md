@@ -86,6 +86,19 @@ Round 2 on SPIDER (4e57c88), both browsers running:
 | Uninstall with restore to Brave | http and https back on Brave; router removed |
 | Found | A bug in `Record-Capsule.ps1` (fixed), and a Settings window on screen, most likely left by the round 1 helper before decision 11. Left open in case it was the user's |
 
+Round 3 on SPIDER (0b84c94), `-QuietBrowsers`: refused, because Windows lets only administrators write policies. Nothing was written; everything was restored. This led to `Set-QuietBrowsers.ps1` (decision 13).
+
+Round 3b on SPIDER (17fe6c1), with the user at the PC:
+
+| Test | Result |
+|---|---|
+| Install with policies | One admin prompt, approved; 11 values and keys recorded, matching the registry exactly |
+| Brave and Chrome policy pages | `DefaultBrowserSettingEnabled` false, current user, status OK. Brave's existing machine policies untouched |
+| Links and switches, 2 rounds plus 5 at once | All in the right browser; links 441 to 491 ms; switches saved after 0.29 to 0.67 s |
+| Uninstall, admin prompt declined (twice) | Policies left in place, safely; but the router had already been unregistered while its files and shortcut stayed. **Fixed:** uninstall now undoes the policies first, so a refusal removes nothing else |
+| Uninstall, approved | Policy folders exactly as before the test (Google, BraveSoftware and Mozilla removed again); router gone; Brave default |
+| Not yet tested | Declining the prompt at install (expected: nothing installed) |
+
 ### Soak on the main PC
 
 | Test | Result |
