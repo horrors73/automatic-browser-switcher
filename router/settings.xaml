@@ -135,7 +135,7 @@
           <TextBlock Text="Switch Browser settings" Foreground="#F4F4F6" FontFamily="Segoe UI Semibold" FontSize="15"
                      VerticalAlignment="Center" Margin="10,0,0,0"/>
         </StackPanel>
-        <Button x:Name="CloseButton" Style="{StaticResource Pill}" Background="Transparent" HorizontalAlignment="Right"
+        <Button x:Name="CloseButton" AutomationProperties.Name="Close" Style="{StaticResource Pill}" Background="Transparent" HorizontalAlignment="Right"
                 Content="Close" ToolTip="Close"/>
       </Grid>
 
@@ -183,14 +183,14 @@
             <TextBlock Text="Fast switching" Style="{StaticResource Label}"/>
             <TextBlock x:Name="FastNote" Style="{StaticResource Note}"/>
           </StackPanel>
-          <CheckBox x:Name="Fast" Style="{StaticResource OnOff}" HorizontalAlignment="Right"/>
+          <CheckBox x:Name="Fast" AutomationProperties.Name="Fast switching" Style="{StaticResource OnOff}" HorizontalAlignment="Right"/>
         </Grid>
         <Grid Margin="0,12,0,0">
           <StackPanel Margin="0,0,56,0">
             <TextBlock Text="Stop browsers asking to be default" Style="{StaticResource Label}"/>
             <TextBlock x:Name="QuietNote" Style="{StaticResource Note}"/>
           </StackPanel>
-          <CheckBox x:Name="Quiet" Style="{StaticResource OnOff}" HorizontalAlignment="Right"/>
+          <CheckBox x:Name="Quiet" AutomationProperties.Name="Stop browsers asking to be default" Style="{StaticResource OnOff}" HorizontalAlignment="Right"/>
         </Grid>
         <Border Style="{StaticResource Rule}"/>
 

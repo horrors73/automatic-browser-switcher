@@ -42,4 +42,15 @@ The 15 link cases are unchanged, at a 46 ms start.
 
 - The Windows-card style.
 - A "Settings" entry when you right-click the taskbar pin (a jump list).
-- SPIDER results.
+- The Close button was announced as the symbol, and the two switches had no spoken name at all (found on SPIDER). **Fixed:** they're now announced as "Close", "Fast switching" and "Stop browsers asking to be default". All 15 checks still pass on the main PC.
+
+## Tests, SPIDER (i5-7200U, 1366x768), e941075, without -Policies
+
+All 15 checks ok:
+- Opens in 1.97 s (cold); 58 MB in all, 50 MB of its own.
+- All 8 choices saved; "Windows" greyed out.
+- Check now answered in 1.8 s.
+- Close works; the Light gear closes in 0.6 s and the Rich gear in 1.0 s, and both open Settings.
+- The window comes to the front and fits the 720 px work area with 33 px to spare.
+- No text is cut off. Fast switching and browser prompts correctly show Off, since the router isn't the default there.
+- Nothing was left behind.
