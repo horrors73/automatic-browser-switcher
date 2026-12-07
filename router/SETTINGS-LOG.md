@@ -54,3 +54,8 @@ All 15 checks ok:
 - The window comes to the front and fits the 720 px work area with 33 px to spare.
 - No text is cut off. Fast switching and browser prompts correctly show Off, since the router isn't the default there.
 - Nothing was left behind.
+
+## Changes after the user's test
+
+- Top centre is now as high as the app's own notification: the capsule sits 8 px below the top of the screen area, for both styles. Top right stays below a maximised window's title bar, so the window buttons are never covered.
+- The gear has no circle on either style. It's light grey, and white under the pointer (Light look key light-3).

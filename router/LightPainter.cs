@@ -71,12 +71,11 @@ static class LightPainter
                 if (!fail)
                 {
                     textRight = card.Right - 46;
-                    // A soft round button, so the gear reads as something to click; brighter under the pointer.
+                    // Just the gear, no circle; it brightens under the pointer.
                     var spot = new RectangleF(card.Right - 42, card.Y + 7, 34, 34);
-                    using (var face = new SolidBrush(Hex(gearLit ? 0x5CFFFFFFu : 0x2EFFFFFFu))) g.FillEllipse(face, spot);
                     string glyphFont = HasFont("Segoe Fluent Icons") ? "Segoe Fluent Icons" : "Segoe MDL2 Assets";
                     using (var font = new Font(glyphFont, 18f, GraphicsUnit.Pixel))
-                    using (var brush = new SolidBrush(Hex(0xFFFFFFFF)))
+                    using (var brush = new SolidBrush(Hex(gearLit ? 0xFFFFFFFFu : 0xD9E6E6EAu)))
                     using (var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                         g.DrawString("\uE713", font, brush, spot, centre);
                 }

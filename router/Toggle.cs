@@ -88,7 +88,8 @@ class Card
         using (var xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("card.xaml"))
             Window = (Window)XamlReader.Load(xaml);
         Window.Title = "Switch Browser";
-        // Same place as the Light card: below a maximised window's title bar, centre or right.
+        // Same place as the Light card: top centre as high as before (the capsule 8 below the top of the
+        // screen area), top right below a maximised window's title bar.
         // The capsule sits 8 below the window's top and 16 in from its sides.
         bool atRight = Settings.AtRight;
         Window.SizeChanged += (s, e) =>
@@ -96,7 +97,7 @@ class Card
             var area = SystemParameters.WorkArea;
             Window.Left = atRight ? area.Right - Window.ActualWidth + 12 : area.Left + (area.Width - Window.ActualWidth) / 2;
         };
-        Window.Top = SystemParameters.WorkArea.Top + Placement.TitleBar() / Placement.Scale() + 6 - 8;
+        Window.Top = SystemParameters.WorkArea.Top + (atRight ? Placement.TitleBar() / Placement.Scale() + 6 - 8 : 0);
         // For measuring: when it first appears, and the frames of the first 1.8 s of movement.
         Window.ContentRendered += (s, e) => { Trace.Mark("visible"); shownAt = Stopwatch.StartNew(); };
         CompositionTarget.Rendering += (s, e) =>
@@ -200,11 +201,11 @@ class Card
         "Width='30' Height='30' Cursor='Hand' ToolTip='Settings' AutomationProperties.Name='Settings' Focusable='False' " +
         "Margin='9,0' VerticalAlignment='Center' Opacity='0'>" +
         "<Button.Template><ControlTemplate TargetType='Button'>" +
-        "<Border x:Name='Face' CornerRadius='15' Background='#2EFFFFFF'>" +
-        "<TextBlock Text='&#xE713;' FontFamily='Segoe Fluent Icons, Segoe MDL2 Assets' FontSize='16' Foreground='White' " +
+        "<Border Background='Transparent'>" +
+        "<TextBlock x:Name='Glyph' Text='&#xE713;' FontFamily='Segoe Fluent Icons, Segoe MDL2 Assets' FontSize='17' Foreground='#D9E6E6EA' " +
         "HorizontalAlignment='Center' VerticalAlignment='Center'/></Border>" +
         "<ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'>" +
-        "<Setter TargetName='Face' Property='Background' Value='#5CFFFFFF'/></Trigger></ControlTemplate.Triggers>" +
+        "<Setter TargetName='Glyph' Property='Foreground' Value='White'/></Trigger></ControlTemplate.Triggers>" +
         "</ControlTemplate></Button.Template></Button>";
 
     public void AddGear(bool iconLandsRight)

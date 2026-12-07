@@ -114,7 +114,7 @@ class LightCard
 
     public const int CardW = 280, CardH = 48, Pad = 14;    // in 1/96 inch, like WPF
     // Change this when the drawing changes, so saved pictures are drawn again.
-    const string Look = "light-2";
+    const string Look = "light-3";
     readonly float scale;
     readonly int width, height;
     readonly IntPtr memDc, normal, hover;                   // the two pictures (gear plain / lit)
@@ -223,11 +223,13 @@ class LightCard
         RegisterClassExW(ref cls);
         var area = new RECT();
         SystemParametersInfoW(0x30, 0, ref area, 0);                   // work area: above the taskbar
-        // Just below a maximised window's title bar (see Placement), at the top centre or top right.
+        // Top centre: as high as the app's own notification, 8 below the top of the screen area.
+        // Top right: just below a maximised window's title bar, so its buttons are never covered.
         // The capsule is drawn (Pad - 4) below the window's top edge (room for the shadow).
         atRight = Settings.AtRight;
         int x = atRight ? area.R - width - (int)(4 * scale) : area.L + (area.R - area.L - width) / 2;
-        home = new POINT { X = x, Y = area.T + Placement.TitleBar() + (int)(6 * scale) - (int)((Pad - 4) * scale) };
+        int capsuleTop = atRight ? Placement.TitleBar() + (int)(6 * scale) : (int)(8 * scale);
+        home = new POINT { X = x, Y = area.T + capsuleTop - (int)((Pad - 4) * scale) };
         window = CreateWindowExW(0x80000 | 0x8 | 0x80 | 0x8000000, cls.Name, "Switch Browser", 0x80000000,
             home.X, home.Y, width, height, IntPtr.Zero, IntPtr.Zero, cls.Instance, IntPtr.Zero);
 
