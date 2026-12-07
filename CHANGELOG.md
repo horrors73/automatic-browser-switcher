@@ -20,6 +20,7 @@
 | `link-router` | Fast switching (the link router) and the browser policies | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
 | `check-every-switch` | Update check after every successful switch | 1.8.3 | ![](https://img.shields.io/badge/released-4285F4) |
 | `faster-switch` | Settings starts during the drop; icons redrawn only when needed | 1.8.2 | ![](https://img.shields.io/badge/released-4285F4) |
+| `readme-theme` | Browser-themed README and CHANGELOG, story and disclaimer | Docs | ![](https://img.shields.io/badge/merged-4285F4) |
 | `compiled-prototype` | One switch written in C#, to compare memory and time | Based on 1.8.1 | ![](https://img.shields.io/badge/experiment-EA4335) |
 
 <p align="center"><img src="docs/stripe.svg" width="100%" height="6" alt=""></p>
