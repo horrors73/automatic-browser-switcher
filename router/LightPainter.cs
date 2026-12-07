@@ -77,7 +77,7 @@ static class LightPainter
                     using (var font = new Font(glyphFont, 14f, GraphicsUnit.Pixel))
                     using (var brush = new SolidBrush(Hex(0xFFE6E6EA)))
                     using (var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                        g.DrawString("", font, brush, spot, centre);
+                        g.DrawString("\uE713", font, brush, spot, centre);
                 }
                 var words = new RectangleF(textLeft, card.Y + 6, textRight - textLeft, CardH - 12);
                 using (var head = new Font("Segoe UI Semibold", 12.5f, GraphicsUnit.Pixel))
