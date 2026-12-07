@@ -41,9 +41,10 @@ static class LightToggle
 
             string to = preview ? (from ?? "Brave") : Browsers.Other(from);
             if (!preview) { Browsers.Choose(to); Trace.Mark("switched"); }
-            var card = new LightCard("Links open in " + Browsers.Short(to), "No Settings needed", Shortcuts.Icon(to), false);
+            var card = new LightCard("Switched to " + Browsers.Short(to), "Links now open in " + Browsers.Short(to), Shortcuts.Icon(to), false);
             var result = card.Run(Settings.ShowMs);
-            if (result == LightCard.Result.Gear) { Trace.Mark("gear"); OpenSettings(); }
+            // A click anywhere on it opens Settings.
+            if (result != LightCard.Result.Timeout) { Trace.Mark("gear"); OpenSettings(); }
             if (!preview) Shortcuts.Update(to);
             Trace.Mark("done");
             return 0;
@@ -173,7 +174,7 @@ class LightCard
     {
         const uint WM_MOUSEACTIVATE = 0x21, WM_SETCURSOR = 0x20, WM_LBUTTONUP = 0x202;
         if (m == WM_MOUSEACTIVATE) return (IntPtr)3;                     // MA_NOACTIVATE: never take focus
-        if (m == WM_SETCURSOR && Over(gear))
+        if (m == WM_SETCURSOR)                                         // every card opens something when clicked
         {
             SetCursor(LoadCursorW(IntPtr.Zero, (IntPtr)32649));         // hand
             return (IntPtr)1;
@@ -265,7 +266,7 @@ class LightCard
                 long now = clock.ElapsedMilliseconds;
                 if (!Over(whole)) shown += now - last;
                 last = now;
-                bool want = Over(gear);
+                bool want = Over(whole);          // the whole card is clickable: the gear lights up
                 if (want != lit) { lit = want; Place(0, 255, lit); }
             }
 

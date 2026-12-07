@@ -56,15 +56,26 @@ static class Toggle
             string fromIcon = Shortcuts.Icon(from), toIcon = Shortcuts.Icon(to);
             if (fromIcon != null && toIcon != null) card.SetToggle(fromIcon, toIcon, to != "Brave");
             card.AddGear(to != "Brave");
-            card.Set("Switching to " + Browsers.Short(to), "Instant", "busy");
+            card.Set("Switching to " + Browsers.Short(to), "One moment", "busy");
             card.Show();
             var onScreen = Stopwatch.StartNew();
             card.Wait(650);
             card.MoveToggle();
-            card.Set("Links open in " + Browsers.Short(to), "No Settings needed", "done");
+            card.Set("Switched to " + Browsers.Short(to), "Links now open in " + Browsers.Short(to), "done");
             Trace.Mark("shown");
-            // On screen for Settings.ShowMs in all, including the 560 ms close, unless the gear is clicked.
-            while (onScreen.ElapsedMilliseconds < Settings.ShowMs - 560 && !card.GearClicked) card.Wait(50);
+            // A click anywhere on it opens Settings.
+            card.Window.Cursor = Cursors.Hand;
+            card.Window.MouseLeftButtonUp += (s, e) => card.GearClicked = true;
+            // On screen for Settings.ShowMs in all, including the 560 ms close; the time stops while the
+            // pointer is over it, and a click ends it.
+            long shown = onScreen.ElapsedMilliseconds, last = shown;
+            while (shown < Settings.ShowMs - 560 && !card.GearClicked)
+            {
+                card.Wait(50);
+                long now = onScreen.ElapsedMilliseconds;
+                if (!card.Window.IsMouseOver) shown += now - last;
+                last = now;
+            }
             card.Close();
             if (card.GearClicked) { Trace.Mark("gear"); LightToggle.OpenSettings(); }
             Trace.Mark(card.FrameReport());

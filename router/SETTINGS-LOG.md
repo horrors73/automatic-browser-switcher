@@ -59,3 +59,7 @@ All 15 checks ok:
 
 - Top centre is now as high as the app's own notification: the capsule sits 8 px below the top of the screen area, for both styles. Top right stays below a maximised window's title bar, so the window buttons are never covered.
 - The gear has no circle on either style. It's light grey, and white under the pointer (Light look key light-3).
+- New wording: "Switched to Chrome" / "Links now open in Chrome" (Rich first shows "Switching to Chrome" / "One moment"). "No Settings needed" is gone.
+- A click anywhere on either notification opens Settings, not just the gear. The pointer becomes a hand over the card, and on Light the gear lights up.
+- Hovering pauses the countdown on both styles. Light already paused; Rich now does too.
+- Test-Settings has a new check, "Click on the light notification". Rich can't be clicked by a posted message because WPF reads the real mouse, so it's checked by hand. Main PC: all checks ok, and 15 of 15 link cases.

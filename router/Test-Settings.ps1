@@ -119,6 +119,24 @@ try {
         Check "Gear on the $style notification" ($closed -and $opened) ("notification closed after {0:0.0} s; Settings opened: {1}" -f $clock.Elapsed.TotalSeconds, $opened)
         Close-Settings-Process
     }
+
+    # A click anywhere else on the card opens Settings too (the words, left of centre). Light only: WPF reads the
+    # real mouse, so Rich has to be clicked by hand.
+    foreach ($style in @('light')) {
+        Close-Settings-Process
+        Set-Content $settingsFile @("style=$style", 'position=center', 'seconds=5')
+        $n = Start-Process $Exe "--preview-$style" -PassThru
+        Start-Sleep -Milliseconds $(if ($style -eq 'rich') { 2200 } else { 900 })
+        $x, $y = if ($style -eq 'light') { 120, 34 } else { 150, 32 }
+        $at = [IntPtr]((([int]($y * $scale)) -shl 16) -bor [int]($x * $scale))
+        $null = [SettingsTest]::PostMessageW($n.MainWindowHandle, 0x201, [IntPtr]1, $at)
+        $null = [SettingsTest]::PostMessageW($n.MainWindowHandle, 0x202, [IntPtr]::Zero, $at)
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $closed = $n.WaitForExit(3000)
+        $opened = [bool](Wait-Settings-Process)
+        Check "Click on the $style notification" ($closed -and $opened) ("notification closed after {0:0.0} s; Settings opened: {1}" -f $clock.Elapsed.TotalSeconds, $opened)
+        Close-Settings-Process
+    }
 }
 finally {
     Close-Settings-Process
