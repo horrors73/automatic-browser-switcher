@@ -41,8 +41,22 @@ Commands:
 
 Before the saved pictures and the 32-bit build, Light was 26 MB total and 17 to 18 MB its own.
 
+## Results, SPIDER (i5-7200U, 2 cores / 4 threads, 1366x768), 5 rounds each, round 1 left out of averages
+
+| | Rich (WPF) | Light |
+|---|---|---|
+| Visible after launch | 424 ms (cold 1,462 ms) | **119 ms** (cold 341 ms, which includes drawing and saving the pictures) |
+| Peak memory, total | 51 MB | **17 MB** |
+| Its own memory | 46 MB | **11 MB** |
+| CPU used | about 1,150 ms | about 140 ms |
+| Worst gap between frames while moving | 47 to 65 ms (cold 88 ms) | **18 to 25 ms** (at most one late frame) |
+| Click on gear / elsewhere | | correct; both close within 0.3 s |
+| 32-bit link checks | | 15 of 15 correct; start-up 81 to 125 ms |
+
+Look at 1366x768: the text fits with room to spare and the icon is clear. The gear is readable but small and faint. Over a maximised window it hides the minimise and maximise buttons for the 5 s; the close button stays just visible. Nothing was left on SPIDER.
+
 ## Open points
 
 - The card sits over the browser's minimise, maximise and close buttons for its 5 s. That's the price of the top right.
 - Screen readers don't read the Light card yet.
-- SPIDER results pending.
+- The gear is small and faint on SPIDER's screen: make it larger and brighter before the previews.
