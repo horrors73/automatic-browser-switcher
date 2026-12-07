@@ -16,6 +16,12 @@ Windows does not let installers pin to the taskbar, so you do that last click yo
 
 > The installer is not code-signed, so Windows may warn about an unknown publisher. If you trust this page, choose **More info** > **Run anyway**.
 
+## Why I made this
+
+I use both Brave and Google Chrome, for different things, and I kept needing links to open in one and then the other. Windows makes that a chore: every change meant opening **Settings > Apps > Default apps**, finding the browser, pressing **Set default**, and closing Settings again. Several times a day. And each browser kept asking to be made the default anyway.
+
+So I made a button for the taskbar. The first versions pressed **Set default** for me, with Settings hidden, which worked but took a few seconds each time. In 2.0 Switch Browser itself became the default browser and just passes each link on to the one I chose, so switching now takes a tenth of a second, and the browsers have stopped asking.
+
 ## Updating
 
 From version 1.6.0, the app offers updates itself. After every successful switch it asks GitHub for the latest version (older versions check less often: every 30 minutes at most from 1.7.1, once a day before that). If there is a newer one, a capsule asks whether to update. Nothing is downloaded or installed unless you press **Update**; **Not now**, or no answer, asks again at the next check.
@@ -78,7 +84,7 @@ The installer:
 
 - copies `SwitchBrowser.exe`, `Switch-Browser.ps1`, `Update.ps1`, `Banner.ps1`, the public update keys, the license and the terms to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\`
 - creates **Switch Browser** on the desktop and in the Start menu, and **Switch Browser Settings** in the Start menu, and points an existing taskbar pin at the new program
-- registers fast switching and opens Windows Settings for the one **Set default** press (an update from 1.x shows **What's new** instead)
+- registers fast switching and presses **Set default** for Switch Browser in Windows Settings, unseen (an update from 1.x shows **What's new** instead, with one **Set up** button)
 - draws the two icons into `%LOCALAPPDATA%\AutomaticBrowserSwitcher\`
 
 After a switch, the script points the shortcuts and taskbar pin at the icon for the new default, redrawing it only if needed.
@@ -126,6 +132,10 @@ Also put your own name, links and privacy details in `setup\TERMS.txt`.
 Keep the copyright line in `LICENSE`; you may add your own beside it.
 
 Pull requests are welcome too.
+
+## Disclaimer
+
+Automatic Browser Switcher is a free personal project, shared as is. You install and use it at your own risk, and by installing it you accept the [terms](setup/TERMS.txt) shown in the setup. I am not liable for any damage, data loss, lost work or other problem that comes from installing, using, updating or uninstalling it. That includes the changes it makes to your default browser, your browsers' policies and your shortcuts. It is not made, endorsed or supported by Brave, Google or Microsoft.
 
 ## License
 
