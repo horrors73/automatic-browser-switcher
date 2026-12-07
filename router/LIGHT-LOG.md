@@ -1,0 +1,48 @@
+# Light notification: tests and decisions
+
+**EXPERIMENT on branch `light-notification`, made from `link-router`. Never release from this branch.**
+
+## What it is
+
+A second notification style for the router's switch. It's the same capsule (glass, coloured rim, icon, text) plus a gear button, shown at the top right for 5 s. The countdown pauses while the pointer is over it. It never takes the keyboard focus. Clicking the gear reports "gear" (the Settings window doesn't exist yet), and clicking elsewhere closes it early.
+
+How it works:
+
+- **No WPF.** A plain Windows layered window is used, so none of the display framework the Rich capsule needs is loaded.
+- **Drawn once and saved.** The picture is drawn the first time with System.Drawing and saved to `%LOCALAPPDATA%\AutomaticBrowserSwitcherRouterTest\pictures` (about 94 KB each). Later switches load the saved pixels, so the drawing library isn't loaded at all. A changed text, icon, screen scale or look draws it again.
+- **Nothing redrawn while moving.** Only the window's position and transparency change (200 ms in, 180 ms out).
+
+Commands:
+- `SwitchRouter.exe --toggle-light` switches, with the Light notification.
+- `--preview-light` and `--preview-rich` show a notification without switching; they're for measuring.
+- `router\Test-Notify.ps1` measures both styles and checks the clicks.
+
+## Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| 1 | Plain Windows layered window, not WPF | WPF alone is most of Rich's 41 to 55 MB |
+| 2 | Save the drawn pictures and reuse them | Drawing loads System.Drawing (about 5 MB); a saved picture needs none of it |
+| 3 | Build the router as 32-bit, reading the 64-bit registry explicitly | The smallest .NET program owns 6.2 MB as 32-bit against 9 MB as 64-bit. Measured: Light owns 11 MB in 32-bit against 17 MB in 64-bit, and Rich 41 MB against 55 MB. Link checks are unchanged (15 of 15) |
+| 4 | Gear on the right, icon on the left, always | The gear stays in one place; Rich moves its icon with the direction |
+| 5 | Countdown pauses under the pointer; never takes focus | So the gear can be clicked calmly without interrupting typing |
+
+## Results, main PC (i5-9500, 6 cores, 100% scale), 5 rounds each, round 1 left out of averages
+
+| | Rich (WPF) | Light |
+|---|---|---|
+| Visible after launch | 275 ms (cold 361 ms) | **67 ms** (cold 61 ms) |
+| Peak memory, total | 57 MB | **17 MB** |
+| Its own memory | 41 MB | **11 MB** |
+| CPU used | about 620 ms over about 3 s | about 80 ms over 5 s |
+| Worst gap between frames while moving | 36 to 45 ms (drops frames) | **16.6 to 17.1 ms** (smooth at 60 Hz) |
+| Real switch (`--toggle-light`) | | choice saved after 46 to 57 ms; visible after 57 to 108 ms |
+| Click on gear / elsewhere | | reported as gear / closes; both close within 0.3 s |
+
+Before the saved pictures and the 32-bit build, Light was 26 MB total and 17 to 18 MB its own.
+
+## Open points
+
+- The card sits over the browser's minimise, maximise and close buttons for its 5 s. That's the price of the top right.
+- Screen readers don't read the Light card yet.
+- SPIDER results pending.

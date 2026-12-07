@@ -13,9 +13,9 @@ Set-Content "$out\card.xaml" $match.Groups[1].Value -Encoding UTF8
 
 $framework = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $references = @('PresentationFramework', 'PresentationCore', 'WindowsBase' |
-    ForEach-Object { "/reference:$framework\WPF\$_.dll" }) + "/reference:$framework\System.Xaml.dll"
-& "$framework\csc.exe" /nologo /target:winexe /optimize+ /platform:anycpu "/out:$out\SwitchRouter.exe" `
+    ForEach-Object { "/reference:$framework\WPF\$_.dll" }) + "/reference:$framework\System.Xaml.dll" + "/reference:$framework\System.Drawing.dll"
+& "$framework\csc.exe" /nologo /target:winexe /optimize+ /platform:x86 "/out:$out\SwitchRouter.exe" `
     "/win32icon:$root\setup\app.ico" "/resource:$out\card.xaml,card.xaml" $references `
-    "$PSScriptRoot\SwitchRouter.cs" "$PSScriptRoot\Toggle.cs"
+    "$PSScriptRoot\SwitchRouter.cs" "$PSScriptRoot\Toggle.cs" "$PSScriptRoot\LightToggle.cs" "$PSScriptRoot\LightPainter.cs"
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
 "built $out\SwitchRouter.exe"

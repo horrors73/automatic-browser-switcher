@@ -19,7 +19,8 @@ using System.Windows.Threading;
 static class Toggle
 {
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static int Run()
+    // preview: show the capsule without switching anything (for measuring).
+    public static int Run(bool preview)
     {
         var mutex = new Mutex(false, @"Local\AutomaticBrowserSwitcherRouterTest");
         try { if (!mutex.WaitOne(0)) return 0; }
@@ -30,7 +31,8 @@ static class Toggle
             var card = new Card();
             string from = Browsers.Chosen();
             string problem = null;
-            if (!Browsers.RouterIsDefault()) problem = "The router is not your default browser";
+            if (preview) { }
+            else if (!Browsers.RouterIsDefault()) problem = "The router is not your default browser";
             else if (from == null || !Browsers.Installed(Browsers.Other(from))) problem = "Brave and Chrome are not both installed";
             if (problem != null)
             {
@@ -46,9 +48,9 @@ static class Toggle
             }
 
             // The switch itself.
+            if (preview) from = Browsers.Other(from ?? "Google Chrome");
             string to = Browsers.Other(from);
-            Browsers.Choose(to);
-            Trace.Mark("switched");
+            if (!preview) { Browsers.Choose(to); Trace.Mark("switched"); }
 
             string fromIcon = Shortcuts.Icon(from), toIcon = Shortcuts.Icon(to);
             if (fromIcon != null && toIcon != null) card.SetToggle(fromIcon, toIcon, to != "Brave");
@@ -60,7 +62,8 @@ static class Toggle
             Trace.Mark("shown");
             card.Wait(1400);
             card.Close();
-            Shortcuts.Update(to);
+            Trace.Mark(card.FrameReport());
+            if (!preview) Shortcuts.Update(to);
             Trace.Mark("done");
             return 0;
         }
@@ -86,6 +89,29 @@ class Card
             Window.Left = area.Left + (area.Width - Window.ActualWidth) / 2;
         };
         Window.Top = SystemParameters.WorkArea.Top;
+        // For measuring: when it first appears, and the frames of the first 1.8 s of movement.
+        Window.ContentRendered += (s, e) => { Trace.Mark("visible"); shownAt = Stopwatch.StartNew(); };
+        CompositionTarget.Rendering += (s, e) =>
+        {
+            if (shownAt == null || shownAt.ElapsedMilliseconds > 1800) return;
+            long now = shownAt.ElapsedTicks;
+            if (lastFrame > 0)
+            {
+                frames++;
+                double gap = (now - lastFrame) * 1000.0 / Stopwatch.Frequency;
+                if (gap > worst) worst = gap;
+            }
+            lastFrame = now;
+        };
+    }
+
+    Stopwatch shownAt;
+    long lastFrame;
+    int frames;
+    double worst;
+    public string FrameReport()
+    {
+        return "frames " + frames + " worst " + worst.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     T Find<T>(string name) { return (T)Window.FindName(name); }

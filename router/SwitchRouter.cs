@@ -26,6 +26,14 @@ static class Names
     public static string Exe { get { return Assembly.GetExecutingAssembly().Location; } }
 }
 
+// The 64-bit registry, also when this program runs as 32-bit (where Windows would otherwise
+// show a separate 32-bit view of parts of it).
+static class Hive
+{
+    public static readonly RegistryKey Machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+    public static readonly RegistryKey User = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
+}
+
 static class Native
 {
     [DllImport("shell32.dll")] public static extern void SHChangeNotify(int id, uint flags, IntPtr a, IntPtr b);
@@ -59,17 +67,17 @@ static class Browsers
     public static string LinkCommand(string browser)
     {
         string assoc = @"SOFTWARE\Clients\StartMenuInternet\" + browser + @"\Capabilities\URLAssociations";
-        string progId = Read(Registry.LocalMachine, assoc, "https") ?? Read(Registry.CurrentUser, assoc, "https");
+        string progId = Read(Hive.Machine, assoc, "https") ?? Read(Hive.User, assoc, "https");
         if (string.IsNullOrEmpty(progId) || progId == Names.ProgId) return null;
         string command = @"Software\Classes\" + progId + @"\shell\open\command";
-        return Read(Registry.CurrentUser, command, "") ?? Read(Registry.LocalMachine, command, "");
+        return Read(Hive.User, command, "") ?? Read(Hive.Machine, command, "");
     }
 
     // The command that opens the browser itself.
     public static string OpenCommand(string browser)
     {
         string path = @"SOFTWARE\Clients\StartMenuInternet\" + browser + @"\shell\open\command";
-        return Read(Registry.LocalMachine, path, "") ?? Read(Registry.CurrentUser, path, "");
+        return Read(Hive.Machine, path, "") ?? Read(Hive.User, path, "");
     }
 
     public static bool Installed(string b) { return LinkCommand(b) != null; }
@@ -95,8 +103,8 @@ static class Browsers
     public static string DefaultProgId(string scheme)
     {
         string root = @"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\" + scheme + @"\";
-        return Read(Registry.CurrentUser, root + @"UserChoiceLatest\ProgId", "ProgId")
-            ?? Read(Registry.CurrentUser, root + "UserChoice", "ProgId") ?? "";
+        return Read(Hive.User, root + @"UserChoiceLatest\ProgId", "ProgId")
+            ?? Read(Hive.User, root + "UserChoice", "ProgId") ?? "";
     }
 
     // Both kinds of web link must come here.
@@ -188,13 +196,13 @@ static class Registration
     public static int Register()
     {
         string exe = Names.Exe;
-        using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Classes\" + Names.ProgId))
+        using (var key = Hive.User.CreateSubKey(@"Software\Classes\" + Names.ProgId))
         {
             key.SetValue("", "Web link (router test)");
             using (var icon = key.CreateSubKey("DefaultIcon")) icon.SetValue("", exe + ",0");
             using (var open = key.CreateSubKey(@"shell\open\command")) open.SetValue("", "\"" + exe + "\" --single-argument %1");
         }
-        using (var key = Registry.CurrentUser.CreateSubKey(ClientKey))
+        using (var key = Hive.User.CreateSubKey(ClientKey))
         {
             key.SetValue("", Names.Title);
             using (var icon = key.CreateSubKey("DefaultIcon")) icon.SetValue("", exe + ",0");
@@ -211,7 +219,7 @@ static class Registration
                 }
             }
         }
-        using (var apps = Registry.CurrentUser.CreateSubKey(@"Software\RegisteredApplications"))
+        using (var apps = Hive.User.CreateSubKey(@"Software\RegisteredApplications"))
             apps.SetValue(Names.AppKey, ClientKey + @"\Capabilities");
         Native.SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
         return 0;
@@ -219,9 +227,9 @@ static class Registration
 
     public static int Unregister()
     {
-        Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\" + Names.ProgId, false);
-        Registry.CurrentUser.DeleteSubKeyTree(ClientKey, false);
-        using (var apps = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", true))
+        Hive.User.DeleteSubKeyTree(@"Software\Classes\" + Names.ProgId, false);
+        Hive.User.DeleteSubKeyTree(ClientKey, false);
+        using (var apps = Hive.User.OpenSubKey(@"Software\RegisteredApplications", true))
             if (apps != null) apps.DeleteValue(Names.AppKey, false);
         Native.SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
         return 0;
@@ -288,7 +296,11 @@ static class Program
             {
                 case "--single-argument": Trace.Mark("link"); return Links.Open(After(first));
                 case "": return Links.OpenBrowser();
-                case "--toggle": return Toggle.Run();
+                case "--toggle": return Toggle.Run(false);
+                case "--toggle-light": return LightToggle.Run(false);
+                // Show a notification without switching, for measuring.
+                case "--preview-rich": return Toggle.Run(true);
+                case "--preview-light": return LightToggle.Run(true);
                 case "--register": return Registration.Register();
                 case "--unregister": return Registration.Unregister();
                 case "--status":
