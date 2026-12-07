@@ -1,9 +1,26 @@
-# Automatic Browser Switcher
+<p align="center"><img src="docs/banner.svg" width="100%" alt="Switch Browser: Brave or Chrome, one click on the Windows 11 taskbar"></p>
 
-**Switch between Brave and Google Chrome with one click on the Windows 11 taskbar: every web link then opens in the one you chose.**
+<h1 align="center">Automatic Browser Switcher</h1>
 
-[![Latest release](https://img.shields.io/github/v/release/horrors73/automatic-browser-switcher)](https://github.com/horrors73/automatic-browser-switcher/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center"><b>Switch between <a href="https://brave.com">Brave</a> and <a href="https://www.google.com/chrome/">Google Chrome</a> with one click on the Windows 11 taskbar: every web link then opens in the one you chose.</b></p>
+
+<p align="center">
+  <a href="https://github.com/horrors73/automatic-browser-switcher/releases/latest"><img src="https://img.shields.io/github/v/release/horrors73/automatic-browser-switcher?label=release&color=FB542B" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Brave-FB542B?logo=brave&logoColor=white" alt="Brave">
+  <img src="https://img.shields.io/badge/Chrome-4285F4?logo=googlechrome&logoColor=white" alt="Chrome">
+  <img src="https://img.shields.io/badge/Windows%2011-0078D4?logo=windows11&logoColor=white" alt="Windows 11">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-34A853" alt="License: MIT"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/horrors73/automatic-browser-switcher/releases/latest/download/AutomaticBrowserSwitcher-Setup.exe"><img src="https://img.shields.io/badge/Download-Setup.exe-4285F4?style=for-the-badge&logo=windows11&logoColor=white" alt="Download the setup"></a>
+</p>
+
+| :zap: Fast | :bell: Light notification | :gear: Settings | :lock: Signed updates | :no_entry_sign: No tracking |
+|:---:|:---:|:---:|:---:|:---:|
+| A switch takes about 0.1 s | Under 0.1 s, waits while you hover | Style, place, time on screen | Only updates signed with the project's key | Links are never saved or sent |
+
+<p align="center"><img src="docs/stripe.svg" width="100%" height="6" alt=""></p>
 
 ## Install
 
@@ -12,15 +29,21 @@
 3. At the end it sets up fast switching: it makes Switch Browser your default browser, pressing **Set default** in Windows Settings for you, unseen (a notification says when it is on).
 4. To pin it, right-click the **Switch Browser** desktop icon, choose **Show more options** > **Pin to taskbar**.
 
-Windows does not let installers pin to the taskbar, so you do that last click yourself.
+> [!TIP]
+> Windows does not let installers pin to the taskbar, so you do that last click yourself.
 
+> [!IMPORTANT]
 > The installer is not code-signed, so Windows may warn about an unknown publisher. If you trust this page, choose **More info** > **Run anyway**.
+
+<p align="center"><img src="docs/stripe.svg" width="100%" height="6" alt=""></p>
 
 ## Why I made this
 
 I use both Brave and Google Chrome, for different things, and I kept needing links to open in one and then the other. Windows makes that a chore: every change meant opening **Settings > Apps > Default apps**, finding the browser, pressing **Set default**, and closing Settings again. Several times a day. And each browser kept asking to be made the default anyway.
 
 So I made a button for the taskbar. The first versions pressed **Set default** for me, with Settings hidden, which worked but took a few seconds each time. In 2.0 Switch Browser itself became the default browser and just passes each link on to the one I chose, so switching now takes a tenth of a second, and the browsers have stopped asking.
+
+<p align="center"><img src="docs/stripe.svg" width="100%" height="6" alt=""></p>
 
 ## Updating
 
@@ -36,9 +59,9 @@ Click **Switch Browser** on the taskbar:
 
 | Current default | After one click |
 |---|---|
-| Brave | Google Chrome |
-| Google Chrome | Brave |
-| Any other browser | Brave |
+| ![](https://img.shields.io/badge/Brave-FB542B?logo=brave&logoColor=white) | ![](https://img.shields.io/badge/Chrome-4285F4?logo=googlechrome&logoColor=white) |
+| ![](https://img.shields.io/badge/Chrome-4285F4?logo=googlechrome&logoColor=white) | ![](https://img.shields.io/badge/Brave-FB542B?logo=brave&logoColor=white) |
+| Any other browser | ![](https://img.shields.io/badge/Brave-FB542B?logo=brave&logoColor=white) |
 
 With fast switching (from 2.0) the switch takes about 0.1 s. A notification at the top of the screen says **Switched to Brave** or **Switched to Chrome**. It stays for 5 seconds, waits while your pointer is over it, and opens **Settings** when you click it:
 
@@ -133,9 +156,12 @@ Keep the copyright line in `LICENSE`; you may add your own beside it.
 
 Pull requests are welcome too.
 
+<p align="center"><img src="docs/stripe.svg" width="100%" height="6" alt=""></p>
+
 ## Disclaimer
 
-Automatic Browser Switcher is a free personal project, shared as is. You install and use it at your own risk, and by installing it you accept the [terms](setup/TERMS.txt) shown in the setup. I am not liable for any damage, data loss, lost work or other problem that comes from installing, using, updating or uninstalling it. That includes the changes it makes to your default browser, your browsers' policies and your shortcuts. It is not made, endorsed or supported by Brave, Google or Microsoft.
+> [!WARNING]
+> Automatic Browser Switcher is a free personal project, shared as is. You install and use it at your own risk, and by installing it you accept the [terms](setup/TERMS.txt) shown in the setup. I am not liable for any damage, data loss, lost work or other problem that comes from installing, using, updating or uninstalling it. That includes the changes it makes to your default browser, your browsers' policies and your shortcuts. It is not made, endorsed or supported by Brave, Google or Microsoft.
 
 ## License
 

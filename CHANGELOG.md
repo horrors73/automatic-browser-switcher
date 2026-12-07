@@ -1,23 +1,32 @@
+<p align="center"><img src="docs/banner.svg" width="100%" alt="Switch Browser"></p>
+
 # Changelog
 
-**Current build: 2.0.0** ([latest release](https://github.com/horrors73/automatic-browser-switcher/releases/latest))
+<p>
+  <a href="https://github.com/horrors73/automatic-browser-switcher/releases/latest"><img src="https://img.shields.io/github/v/release/horrors73/automatic-browser-switcher?label=current%20build&color=FB542B" alt="Current build"></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/read-README-4285F4" alt="README"></a>
+</p>
+
+<p align="center"><img src="docs/stripe.svg" width="100%" height="6" alt=""></p>
 
 ## Branches
 
 | Branch | What is in it | Build | State |
 |---|---|---|---|
-| `main` | The released code | 2.0.0 | Current |
-| `release-2.0` | Fast switching, Light notification, Settings, What's new; browsers stop asking | 2.0.0 | Released, part of `main` |
-| `settings-window` | The Settings window, opened from the notification | Experiment | Part of `release-2.0` |
-| `light-notification` | The Light notification and its measurements | Experiment | Part of `release-2.0` |
-| `link-router` | Fast switching (the link router) and the browser policies | Experiment | Part of `release-2.0` |
-| `check-every-switch` | Update check after every successful switch | 1.8.3 | Released, part of `main` |
-| `faster-switch` | Settings starts during the drop; icons redrawn only when needed | 1.8.2 | Released, part of `main` |
-| `compiled-prototype` | One switch written in C#, to compare memory and time | Based on 1.8.1 | Experiment, never released |
+| `main` | The released code | 2.0.0 | ![](https://img.shields.io/badge/current-34A853) |
+| `release-2.0` | Fast switching, Light notification, Settings, What's new; browsers stop asking | 2.0.0 | ![](https://img.shields.io/badge/released-4285F4) |
+| `settings-window` | The Settings window, opened from the notification | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
+| `light-notification` | The Light notification and its measurements | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
+| `link-router` | Fast switching (the link router) and the browser policies | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
+| `check-every-switch` | Update check after every successful switch | 1.8.3 | ![](https://img.shields.io/badge/released-4285F4) |
+| `faster-switch` | Settings starts during the drop; icons redrawn only when needed | 1.8.2 | ![](https://img.shields.io/badge/released-4285F4) |
+| `compiled-prototype` | One switch written in C#, to compare memory and time | Based on 1.8.1 | ![](https://img.shields.io/badge/experiment-EA4335) |
+
+<p align="center"><img src="docs/stripe.svg" width="100%" height="6" alt=""></p>
 
 ## Versions
 
-### 2.0.0
+### 2.0.0 ![latest](https://img.shields.io/badge/latest-34A853)
 - **Fast switching.** Switch Browser becomes the default browser once, and passes each web link to Brave or Chrome. A switch takes about 0.1 s and no longer opens Windows Settings. Links are never saved or sent. Until it is set up, switching works the 1.x way.
 - **Light notification**, the new default: "Switched to Chrome / Links now open in Chrome", shown in under 0.1 s. Rich (the glass capsule) and Auto are still available.
 - The notification stays 5 s (or 3 or 8), waits while the pointer is over it, and opens Settings when clicked.

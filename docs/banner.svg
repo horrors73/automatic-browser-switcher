@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2A3348"/>
+      <stop offset="1" stop-color="#161C2A"/>
+    </linearGradient>
+    <linearGradient id="stripe" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#EA4335"/>
+      <stop offset="0.33" stop-color="#FBBC05"/>
+      <stop offset="0.66" stop-color="#34A853"/>
+      <stop offset="1" stop-color="#4285F4"/>
+    </linearGradient>
+    <linearGradient id="track" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FB542B"/>
+      <stop offset="1" stop-color="#4285F4"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect x="1" y="1" width="1198" height="298" rx="26" fill="url(#bg)" stroke="#3A4560" stroke-width="2"/>
+  <rect x="40" y="1" width="1120" height="6" rx="3" fill="url(#stripe)"/>
+
+  <!-- The switch: Brave on the left, Chrome on the right -->
+  <g transform="translate(70,95)">
+    <rect width="250" height="110" rx="55" fill="url(#track)" filter="url(#glow)"/>
+    <rect x="3" y="3" width="244" height="104" rx="52" fill="none" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="2"/>
+    <circle cx="195" cy="55" r="44" fill="#F4F4F6"/>
+    <circle cx="195" cy="55" r="30" fill="none" stroke="#EA4335" stroke-width="12" stroke-dasharray="63 126"/>
+    <circle cx="195" cy="55" r="30" fill="none" stroke="#FBBC05" stroke-width="12" stroke-dasharray="63 126" stroke-dashoffset="-63"/>
+    <circle cx="195" cy="55" r="30" fill="none" stroke="#34A853" stroke-width="12" stroke-dasharray="63 126" stroke-dashoffset="-126"/>
+    <circle cx="195" cy="55" r="15" fill="#4285F4" stroke="#F4F4F6" stroke-width="4"/>
+    <text x="62" y="64" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="24" font-weight="600" fill="#FFFFFF" text-anchor="middle">Brave</text>
+  </g>
+
+  <g font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif">
+    <text x="380" y="128" font-size="58" font-weight="600" fill="#F4F4F6">Switch Browser</text>
+    <text x="382" y="172" font-size="24" fill="#A9B1C2">
+      <tspan fill="#FB542B" font-weight="600">Brave</tspan>
+      <tspan> or </tspan>
+      <tspan fill="#4285F4" font-weight="600">Chrome</tspan>
+      <tspan>: one click on the Windows 11 taskbar</tspan>
+    </text>
+    <g font-size="17" font-weight="600">
+      <rect x="382" y="198" width="150" height="36" rx="18" fill="#1E2638" stroke="#34A853" stroke-opacity="0.6"/>
+      <text x="457" y="222" fill="#34A853" text-anchor="middle">0.1 s switch</text>
+      <rect x="546" y="198" width="168" height="36" rx="18" fill="#1E2638" stroke="#FBBC05" stroke-opacity="0.6"/>
+      <text x="630" y="222" fill="#FBBC05" text-anchor="middle">Signed updates</text>
+      <rect x="728" y="198" width="150" height="36" rx="18" fill="#1E2638" stroke="#EA4335" stroke-opacity="0.6"/>
+      <text x="803" y="222" fill="#EA4335" text-anchor="middle">No tracking</text>
+      <rect x="892" y="198" width="196" height="36" rx="18" fill="#1E2638" stroke="#4285F4" stroke-opacity="0.6"/>
+      <text x="990" y="222" fill="#4285F4" text-anchor="middle">Free, MIT license</text>
+    </g>
+  </g>
+</svg>
