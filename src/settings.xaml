@@ -142,14 +142,13 @@
       <StackPanel Margin="20,4,20,18">
         <TextBlock Text="NOTIFICATION" Style="{StaticResource Section}"/>
         <TextBlock Text="Style" Style="{StaticResource Label}"/>
-        <TextBlock x:Name="StyleNote" Style="{StaticResource Note}" Text="Auto: Rich, or Light when Windows animations are off or battery saver is on"/>
+        <TextBlock x:Name="StyleNote" Style="{StaticResource Note}" Text="Light is the quickest. Auto: Rich, or Light when Windows animations are off or battery saver is on"/>
         <Border Style="{StaticResource Choices}" Margin="0,8,0,0">
-          <UniformGrid Columns="4">
+          <UniformGrid Columns="3">
             <RadioButton x:Name="StyleAuto" GroupName="Style" Style="{StaticResource Choice}" Content="Auto"/>
             <RadioButton x:Name="StyleRich" GroupName="Style" Style="{StaticResource Choice}" Content="Rich"/>
             <RadioButton x:Name="StyleLight" GroupName="Style" Style="{StaticResource Choice}" Content="Light"/>
-            <RadioButton x:Name="StyleWindows" GroupName="Style" Style="{StaticResource Choice}" Content="Windows"
-                         IsEnabled="False" ToolTip="Windows' own notification card: coming next"/>
+
           </UniformGrid>
         </Border>
         <Grid Margin="0,12,0,0">
@@ -177,20 +176,22 @@
         </Grid>
         <Border Style="{StaticResource Rule}"/>
 
-        <TextBlock Text="LINKS" Style="{StaticResource Section}"/>
+        <TextBlock Text="SWITCHING" Style="{StaticResource Section}"/>
         <Grid>
-          <StackPanel Margin="0,0,56,0">
+          <StackPanel Margin="0,0,90,0">
             <TextBlock Text="Fast switching" Style="{StaticResource Label}"/>
             <TextBlock x:Name="FastNote" Style="{StaticResource Note}"/>
           </StackPanel>
-          <CheckBox x:Name="Fast" AutomationProperties.Name="Fast switching" Style="{StaticResource OnOff}" HorizontalAlignment="Right"/>
+          <Button x:Name="FastSetUp" AutomationProperties.Name="Set up fast switching" Style="{StaticResource Pill}" Background="#4285F4"
+                  HorizontalAlignment="Right" VerticalAlignment="Center" Content="Set up"/>
         </Grid>
         <Grid Margin="0,12,0,0">
-          <StackPanel Margin="0,0,56,0">
-            <TextBlock Text="Stop browsers asking to be default" Style="{StaticResource Label}"/>
+          <StackPanel Margin="0,0,90,0">
+            <TextBlock Text="Browsers won't ask to be default" Style="{StaticResource Label}"/>
             <TextBlock x:Name="QuietNote" Style="{StaticResource Note}"/>
           </StackPanel>
-          <CheckBox x:Name="Quiet" AutomationProperties.Name="Stop browsers asking to be default" Style="{StaticResource OnOff}" HorizontalAlignment="Right"/>
+          <Button x:Name="QuietSetUp" AutomationProperties.Name="Set up: browsers won't ask to be default" Style="{StaticResource Pill}" Background="#4285F4"
+                  HorizontalAlignment="Right" VerticalAlignment="Center" Content="Set up"/>
         </Grid>
         <Border Style="{StaticResource Rule}"/>
 
@@ -198,7 +199,7 @@
         <Grid>
           <StackPanel Margin="0,0,120,0">
             <TextBlock x:Name="VersionText" Style="{StaticResource Label}"/>
-            <TextBlock x:Name="UpdateNote" Style="{StaticResource Note}" Text="The app checks after every switch"/>
+            <TextBlock x:Name="UpdateNote" Style="{StaticResource Note}" Text="Checked after every switch"/>
           </StackPanel>
           <Button x:Name="CheckNow" Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center" Content="Check now"/>
         </Grid>
@@ -206,6 +207,7 @@
 
         <TextBlock Text="ABOUT" Style="{StaticResource Section}"/>
         <StackPanel Orientation="Horizontal">
+          <Button x:Name="WhatsNewLink" Style="{StaticResource Link}" Content="What's new"/>
           <Button x:Name="TermsLink" Style="{StaticResource Link}" Content="Terms"/>
           <Button x:Name="PrivacyLink" Style="{StaticResource Link}" Content="Privacy"/>
           <Button x:Name="NotesLink" Style="{StaticResource Link}" Content="Release notes"/>

@@ -1,8 +1,8 @@
 # Tests the Settings window and the notifications' gear buttons through Windows' accessibility
 # interface and window messages: the mouse is never moved. EXPERIMENT - never release from this branch.
-# Settings are put back as they were. Nothing is switched.
-#   -Policies  also turns "Stop browsers asking" off and on again (needs it to be on; may ask for admin twice)
-param([switch]$Policies, [string]$Exe = (Join-Path (Split-Path $PSScriptRoot) 'dist\SwitchRouter.exe'))
+# Settings are put back as they were. Nothing is switched, registered or set up: the Set up
+# buttons are only checked, never pressed.
+param([string]$Exe = (Join-Path (Split-Path $PSScriptRoot) 'dist\SwitchBrowser.exe'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
@@ -14,7 +14,7 @@ public static class SettingsTest {
 '@
 $null = [SettingsTest]::SetProcessDPIAware()
 $A = [System.Windows.Automation.AutomationElement]
-$data = "$env:LOCALAPPDATA\AutomaticBrowserSwitcherRouterTest"
+$data = "$env:LOCALAPPDATA\AutomaticBrowserSwitcher"
 $settingsFile = "$data\settings.txt"
 $before = if (Test-Path $settingsFile) { Get-Content $settingsFile } else { $null }
 $results = New-Object Collections.ArrayList
@@ -35,13 +35,13 @@ function Find($root, $name) {
 function Wait-Settings-Process([int]$Seconds = 6) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     while ($clock.Elapsed.TotalSeconds -lt $Seconds) {
-        $s = Get-CimInstance Win32_Process -Filter "Name='SwitchRouter.exe'" | Where-Object CommandLine -like '*--settings*'
+        $s = Get-CimInstance Win32_Process -Filter "Name='SwitchBrowser.exe'" | Where-Object CommandLine -like '*--settings*'
         if ($s) { return $s }
         Start-Sleep -Milliseconds 200
     }
 }
 function Close-Settings-Process {
-    Get-CimInstance Win32_Process -Filter "Name='SwitchRouter.exe'" | Where-Object CommandLine -like '*--settings*' |
+    Get-CimInstance Win32_Process -Filter "Name='SwitchBrowser.exe'" | Where-Object CommandLine -like '*--settings*' |
         ForEach-Object { $q = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue; if ($q) { $null = [SettingsTest]::PostMessageW($q.MainWindowHandle, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); $null = $q.WaitForExit(5000) } }
 }
 
@@ -62,8 +62,14 @@ try {
         $saved = (Get-Content $settingsFile -ErrorAction SilentlyContinue) -contains $case[1]
         Check "Pick '$($case[0])'" $saved "settings.txt has $($case[1]): $saved"
     }
-    $windows = Find $root 'Windows'
-    Check "'Windows' style shown as coming next" (-not $windows.Current.IsEnabled) "enabled: $($windows.Current.IsEnabled)"
+    Check "No 'Windows' style" (-not (Find $root 'Windows')) 'hidden for 2.0'
+    # The Set up buttons show only for what is not set up yet.
+    $fastOn = (& $Exe --status | Out-String) -match 'default: True'
+    $fastButton = Find $root 'Set up fast switching'
+    Check 'Fast switching: Set up shown only when needed' ([bool]$fastButton -ne $fastOn) "set up: $fastOn, button: $([bool]$fastButton)"
+    $quietOn = Test-Path "$data\policies-set.txt"
+    $quietButton = Find $root "Set up: browsers won't ask to be default"
+    Check "Browsers won't ask: Set up shown only when needed" ([bool]$quietButton -ne $quietOn) "set up: $quietOn, button: $([bool]$quietButton)"
 
     # Check now: asks GitHub for the latest version number.
     (Find $root 'Check now').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -76,22 +82,30 @@ try {
     }
     Check 'Check now' ([bool]$note) "$note ($([math]::Round($clock.Elapsed.TotalSeconds, 1)) s)"
 
-    if ($Policies) {
-        $toggles = @($root.FindAll('Descendants', (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::CheckBox))))
-        $quiet = $toggles[1].GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
-        $key = 'HKCU:\Software\Policies\BraveSoftware\Brave'
-        if ($quiet.Current.ToggleState -ne 'On') { Check 'Policies test' $false 'needs "Stop browsers asking" to be on first' }
-        else {
-            $quiet.Toggle(); Start-Sleep 2
-            $off = -not ((Get-ItemProperty $key -ErrorAction SilentlyContinue).PSObject.Properties.Name -contains 'DefaultBrowserSettingEnabled')
-            Check 'Stop browsers asking: off' ($off -and -not (Test-Path "$data\policies-set.txt")) "Brave policy gone: $off"
-            $quiet.Toggle(); Start-Sleep 2
-            $on = (Get-ItemProperty $key -ErrorAction SilentlyContinue).DefaultBrowserSettingEnabled -eq 0
-            Check 'Stop browsers asking: on again' ($on -and (Test-Path "$data\policies-set.txt")) "Brave policy back: $on"
-        }
-    }
+    # The installed version, or the program's own when it is not installed.
+    $versionText = @($root.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match '^Version \d' }) | Select-Object -First 1
+    Check 'Version shown' ([bool]$versionText) "$versionText"
     $root.FindFirst('Descendants', (New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty, 'CloseButton'))).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Check 'Close button' ($p.WaitForExit(5000)) "exit $($p.ExitCode)"
+
+    # What's new: opens when asked, Later closes it and marks it seen, then it no longer opens by itself.
+    Close-Settings-Process
+    $w = Start-Process $Exe '--whats-new show' -PassThru
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    while ($w.MainWindowHandle -eq 0 -and $clock.Elapsed.TotalSeconds -lt 15) { Start-Sleep -Milliseconds 50; $w.Refresh() }
+    Check "What's new opens" ($w.MainWindowHandle -ne 0) "after $($clock.ElapsedMilliseconds) ms"
+    Start-Sleep -Milliseconds 600
+    $wRoot = $A::FromHandle($w.MainWindowHandle)
+    $later = Find $wRoot 'Later'; $setUp = Find $wRoot 'Set up'; $done = Find $wRoot 'Done'
+    Check "What's new buttons" (($later -and $setUp) -or $done) "Later: $([bool]$later), Set up: $([bool]$setUp), Done: $([bool]$done)"
+    $(if ($later) { $later } else { $done }).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $closed = $w.WaitForExit(5000)
+    $seen = (Get-Content $settingsFile -ErrorAction SilentlyContinue) -contains 'seen=2.0.0'
+    Check "What's new: Later closes and marks seen" ($closed -and $seen) "closed: $closed, seen: $seen"
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $again = Start-Process $Exe '--whats-new' -PassThru
+    $ended = $again.WaitForExit(5000)
+    Check "What's new: not shown again" ($ended -and $clock.ElapsedMilliseconds -lt 1500) "ended after $($clock.ElapsedMilliseconds) ms without a window"
 
     # The gears. They open Settings only when not measuring, so ROUTER_TRACE must be unset.
     Remove-Item Env:\ROUTER_TRACE -ErrorAction SilentlyContinue

@@ -1,6 +1,6 @@
 # Automatic Browser Switcher
 
-**Switch your Windows 11 default browser between Brave and Google Chrome with one click on the taskbar.**
+**Switch between Brave and Google Chrome with one click on the Windows 11 taskbar: every web link then opens in the one you chose.**
 
 [![Latest release](https://img.shields.io/github/v/release/horrors73/automatic-browser-switcher)](https://github.com/horrors73/automatic-browser-switcher/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -8,8 +8,9 @@
 ## Install
 
 1. **[Download AutomaticBrowserSwitcher-Setup.exe](https://github.com/horrors73/automatic-browser-switcher/releases/latest/download/AutomaticBrowserSwitcher-Setup.exe)**
-2. Double-click it and follow the setup. It shows the [privacy, security and terms](setup/TERMS.txt) to accept, then how to use the app. It installs for your user only and needs no administrator rights.
-3. To pin it, right-click the **Switch Browser** desktop icon, choose **Show more options** > **Pin to taskbar**.
+2. Double-click it and follow the setup. It shows the [privacy, security and terms](setup/TERMS.txt) to accept and how the app works. It installs for your user only; Windows asks for administrator permission once, to stop the browsers asking to be default (you can say no).
+3. Windows Settings opens on **Switch Browser**: press **Set default**. This turns on fast switching; Windows does not let any app do it for you.
+4. To pin it, right-click the **Switch Browser** desktop icon, choose **Show more options** > **Pin to taskbar**.
 
 Windows does not let installers pin to the taskbar, so you do that last click yourself.
 
@@ -33,7 +34,17 @@ Click **Switch Browser** on the taskbar:
 | Google Chrome | Brave |
 | Any other browser | Brave |
 
-A small glass capsule drops in from the top of the screen. Once the default has changed, the browser icon slides across it in a blue drop: Brave is on the left, Chrome on the right. It takes a few seconds. From version 1.8.2, Settings starts while the capsule is still falling, and the icons are redrawn only when a browser or the app has changed, so the default changes sooner. Settings opens invisibly in the background and may take keyboard focus, so wait for **... is default** before typing. If you already have Settings open, it is closed. If the switch fails, the capsule shakes, turns its edge red and stays until you click it.
+With fast switching (from 2.0) the switch takes about 0.1 s. A notification at the top of the screen says **Switched to Brave** or **Switched to Chrome**. It stays for 5 seconds, waits while your pointer is over it, and opens **Settings** when you click it:
+
+| Setting | Choices |
+|---|---|
+| Style | **Light** (the default: quickest, smallest), **Rich** (the glass capsule with the sliding toggle), or **Auto** (Light when Windows animations are off or battery saver is on) |
+| Position | Top centre, or top right below a maximised window's buttons |
+| Stays on screen | 3, 5 or 8 seconds |
+
+Settings is also in the Start menu as **Switch Browser Settings**.
+
+Until fast switching is set up, a click works the 1.x way: Windows Settings opens invisibly in the background and **Set default** is pressed for you. That takes a few seconds and may take keyboard focus, so wait for **... is default** before typing. If you already have Settings open, it is closed. If the switch fails, the capsule shakes, turns its edge red and stays until you click it.
 
 ## The icon
 
@@ -57,13 +68,18 @@ Tested on Windows 11 Pro, build 26200.
 
 ## How it works
 
-The script opens the browser's page in Windows Settings, makes that window transparent and click-through, presses **Set default** for you and closes it. It uses only what comes with Windows: no third-party tools, no direct registry edits, and no administrator rights.
+**Fast switching.** `SwitchBrowser.exe` (source in `src\`, built with the C# compiler that comes with Windows) registers for your user as a browser, **Switch Browser**. Once it is the Windows default, every web link goes to it, and it starts Brave or Chrome with the browser's own registered command (`--single-argument`, so a link can never become a browser option). Only `http` and `https` links are passed on. The switched-on browser is kept in `%LOCALAPPDATA%\AutomaticBrowserSwitcher\choice.txt`, so a switch only rewrites that file.
+
+**Until it is set up**, `Switch-Browser.ps1` opens the browser's page in Windows Settings, makes that window transparent and click-through, presses **Set default** for you and closes it.
+
+**Browsers won't ask to be default.** Each browser's own policy for your user, under `HKCU\Software\Policies`. Windows normally lets only administrators write there, so it runs elevated once. What it added is listed in `policies-set.txt`, and only that is removed on uninstall.
 
 The installer:
 
-- copies `Switch-Browser.ps1`, `Update.ps1`, `Banner.ps1`, the public update keys, the license and the terms to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\`
-- creates a **Switch Browser** shortcut on the desktop and in the Start menu
-- draws the icon for your current default browser into `%LOCALAPPDATA%\AutomaticBrowserSwitcher\`
+- copies `SwitchBrowser.exe`, `Switch-Browser.ps1`, `Update.ps1`, `Banner.ps1`, the public update keys, the license and the terms to `%LOCALAPPDATA%\Programs\AutomaticBrowserSwitcher\`
+- creates **Switch Browser** on the desktop and in the Start menu, and **Switch Browser Settings** in the Start menu, and points an existing taskbar pin at the new program
+- registers fast switching and opens Windows Settings for the one **Set default** press (an update from 1.x shows **What's new** instead)
+- draws the two icons into `%LOCALAPPDATA%\AutomaticBrowserSwitcher\`
 
 After a switch, the script points the shortcuts and taskbar pin at the icon for the new default, redrawing it only if needed.
 
@@ -78,15 +94,15 @@ After a switch, the script points the shortcuts and taskbar pin at the icon for 
 
 ## Privacy
 
-No account, analytics or tracking. The only internet use is the update check with GitHub. Details and terms: [setup/TERMS.txt](setup/TERMS.txt).
+No account, analytics or tracking. With fast switching, links pass through Switch Browser to your browser; they are never saved, logged or sent. The only internet use is the update check with GitHub. Details and terms: [setup/TERMS.txt](setup/TERMS.txt).
 
 ## Uninstall
 
-Unpin the taskbar icon first. Then open **Settings** > **Apps** > **Installed apps**, find **Automatic Browser Switcher** and uninstall it.
+Unpin the taskbar icon first. Then open **Settings** > **Apps** > **Installed apps**, find **Automatic Browser Switcher** and uninstall it. Windows asks for administrator permission once, to remove the browser policies. If Switch Browser is your default browser, the switched-on browser is made the default again first.
 
 ## Build the installer
 
-Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run `ISCC.exe installer.iss`. The EXE is written to `dist\`. The setup program's own artwork is in `setup\`; `setup\Make-Art.ps1` redraws the pictures. `setup\app.ico` is a copy of the icon the app draws when Brave is the default. `ISCC.exe /DPreview installer.iss` builds a setup for looking at the pages, which touches no pins, shortcuts or settings; never publish that one.
+Install [Inno Setup 6](https://jrsoftware.org/isinfo.php). Run `src\build.ps1` (it builds `dist\SwitchBrowser.exe` and checks that its version matches the setup's), then `ISCC.exe installer.iss`. The EXE is written to `dist\`. Tests are in `tests\`. The setup program's own artwork is in `setup\`; `setup\Make-Art.ps1` redraws the pictures. `setup\app.ico` is a copy of the icon the app draws when Brave is the default. `ISCC.exe /DPreview installer.iss` builds a setup for looking at the pages, which touches no pins, shortcuts or settings; never publish that one.
 
 ## Releasing (maintainer)
 

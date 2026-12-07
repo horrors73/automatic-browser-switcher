@@ -2,15 +2,18 @@
 # by pressing "Set default" on the browser's page in Windows Settings.
 # The Settings window is kept invisible and a banner at the top center reports progress.
 # The taskbar icon then shows which browser is the default.
+# Since 2.0 this is the way used until fast switching is set up (SwitchBrowser.exe runs it).
 # -UpdateIcon only redraws that icon, without switching (the installer uses this).
 # -SetupArt only draws the pictures for the setup program into the given folder.
-param([switch]$UpdateIcon, [string]$SetupArt)
+# -CheckUpdate only checks for an update (SwitchBrowser.exe runs it after a fast switch).
+# -Target makes that browser the default (the uninstaller hands the default back with it).
+param([switch]$UpdateIcon, [string]$SetupArt, [switch]$CheckUpdate, [ValidateSet('', 'Brave', 'Google Chrome')][string]$Target = '')
 $ErrorActionPreference = 'Stop'
 
 # Ignore a second click while a switch is already running.
 $mutex = New-Object System.Threading.Mutex($false, 'Local\AutomaticBrowserSwitcher')
-# Drawing the setup pictures switches nothing, so it does not wait its turn.
-if (-not $SetupArt) {
+# Drawing the setup pictures and checking for updates switch nothing, so they do not wait their turn.
+if (-not $SetupArt -and -not $CheckUpdate) {
     try { if (-not $mutex.WaitOne(0)) { exit 0 } } catch [System.Threading.AbandonedMutexException] { }
 }
 
@@ -102,6 +105,22 @@ public static class SwitchWin {
 
 # ---- Notification card ----
 . "$PSScriptRoot\Banner.ps1"
+
+if ($CheckUpdate) {
+    try { . "$PSScriptRoot\Update.ps1"; Invoke-UpdateCheck $mutex } catch { }
+    exit 0
+}
+
+$data = "$env:LOCALAPPDATA\AutomaticBrowserSwitcher"
+# The browser that is switched on: the Windows default, or with fast switching (where the
+# default is Switch Browser itself) the one in choice.txt.
+function Get-SwitchedOn {
+    $id = Get-DefaultProgId
+    if ($id -like 'Brave*') { return 'Brave' }
+    if ($id -like 'Chrome*') { return 'Google Chrome' }
+    $choice = Get-Content "$data\choice.txt" -ErrorAction SilentlyContinue
+    if ($choice -eq 'Google Chrome') { 'Google Chrome' } else { 'Brave' }
+}
 
 function Get-DefaultProgId {
     $base = 'HKCU:\SOFTWARE\Microsoft\Windows\Shell\Associations\UrlAssociations\https'
@@ -273,7 +292,7 @@ function Update-ShortcutIcons([string]$Default) {
     $shell = New-Object -ComObject WScript.Shell
     $links = @(Get-ChildItem $places -Filter *.lnk -ErrorAction SilentlyContinue |
         ForEach-Object { $shell.CreateShortcut($_.FullName) } |
-        Where-Object { $_.Arguments -like '*Switch-Browser.ps1*' })
+        Where-Object { $_.Arguments -like '*Switch-Browser.ps1*' -or $_.TargetPath -like '*\SwitchBrowser.exe' })
     if (-not $links) { return }
 
     $folder = "$env:LOCALAPPDATA\AutomaticBrowserSwitcher"
@@ -334,7 +353,13 @@ if ($SetupArt) {
 }
 
 if ($UpdateIcon) {
-    try { Update-ShortcutIcons (Get-DefaultProgId) }
+    try {
+        # Both icons: SwitchBrowser.exe only points shortcuts at them, it does not draw them.
+        $null = New-Item -ItemType Directory -Force $data
+        Save-SwitchIcon 'Brave' "$data\default-is-brave.ico"
+        Save-SwitchIcon 'Google Chrome' "$data\default-is-chrome.ico"
+        Update-ShortcutIcons (Get-SwitchedOn)
+    }
     finally { $mutex.ReleaseMutex() }
     exit 0
 }
@@ -344,8 +369,10 @@ $null = New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\AutomaticBrowserS
 [SwitchWin]::Watch(45000, "$env:LOCALAPPDATA\AutomaticBrowserSwitcher\last-hang.txt")
 $banner = New-Card 'Switch Browser'
 try {
-    if ((Get-DefaultProgId) -like 'Brave*') { $name = 'Google Chrome'; $short = 'Chrome'; $progId = 'Chrome*' }
-    else                                    { $name = 'Brave';         $short = 'Brave';  $progId = 'Brave*' }
+    if ($Target) { $name = $Target }
+    elseif ((Get-DefaultProgId) -like 'Brave*') { $name = 'Google Chrome' }
+    else { $name = 'Brave' }
+    if ($name -eq 'Brave') { $short = 'Brave'; $progId = 'Brave*' } else { $short = 'Chrome'; $progId = 'Chrome*' }
 
     # A toggle with the current browser on its knob, which slides over once the switch is done.
     try {
@@ -401,6 +428,8 @@ try {
     if ((Get-DefaultProgId) -notlike $progId) { throw "Pressed the button, but the default did not change to $name." }
 
     [SwitchWin]::Close()
+    # Fast switching, once set up, starts from the same browser.
+    try { Set-Content "$data\choice.txt" $name -NoNewline } catch { }
     # A problem with the icon must not turn a successful switch into a failure.
     try { Update-ShortcutIcons $name } catch { }
     Move-CardToggle $banner
@@ -427,6 +456,8 @@ finally {
     $mutex.ReleaseMutex()
 }
 if ($failed) { exit 1 }
+# Uninstalling: no update offer.
+if ($Target) { exit 0 }
 
 # Offer a newer version. A problem here must never look like a failed switch.
 try {

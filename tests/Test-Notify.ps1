@@ -2,7 +2,7 @@
 # switched, registered or installed, and no browser is touched.
 # EXPERIMENT - never release from this branch.
 #   -Rounds  how many of each (default 5), shown alternately.
-param([int]$Rounds = 5, [string]$Exe = (Join-Path (Split-Path $PSScriptRoot) 'dist\SwitchRouter.exe'))
+param([int]$Rounds = 5, [string]$Exe = (Join-Path (Split-Path $PSScriptRoot) 'dist\SwitchBrowser.exe'))
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $Exe)) { throw "Build first: $Exe not found (router\build.ps1)." }
 $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1)

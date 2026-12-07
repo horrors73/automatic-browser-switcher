@@ -3,9 +3,9 @@
 #   start, without opening any browser or changing anything.
 #   -Live: needs the router installed and chosen as the default browser. Opens three
 #   example.com tabs and switches four times (ends on the browser it started with).
-param([switch]$Live, [switch]$Baseline, [int]$Rounds = 4, [string]$Exe = "$env:LOCALAPPDATA\Programs\AutomaticBrowserSwitcherRouterTest\SwitchRouter.exe")
+param([switch]$Live, [switch]$Baseline, [int]$Rounds = 4, [string]$Exe = "$env:LOCALAPPDATA\Programs\AutomaticBrowserSwitcher\SwitchBrowser.exe")
 $ErrorActionPreference = 'Stop'
-if (-not (Test-Path $Exe)) { $Exe = Join-Path (Split-Path $PSScriptRoot) 'dist\SwitchRouter.exe' }
+if (-not (Test-Path $Exe)) { $Exe = Join-Path (Split-Path $PSScriptRoot) 'dist\SwitchBrowser.exe' }
 if (-not (Test-Path $Exe)) { throw 'Build the router first (router\build.ps1).' }
 "router: $Exe"
 
@@ -57,8 +57,8 @@ $s = $times | Measure-Object -Average -Minimum -Maximum
 if (-not $Live -and -not $Baseline) { 'Safe checks done. Run with -Live after installing the router and choosing it as the default.'; return }
 
 $key = 'HKCU:\SOFTWARE\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoiceLatest\ProgId'
-$routerId = 'AutomaticBrowserSwitcherRouterTest.Link'
-$choice = "$env:LOCALAPPDATA\AutomaticBrowserSwitcherRouterTest\choice.txt"
+$routerId = 'AutomaticBrowserSwitcher.Link'
+$choice = "$env:LOCALAPPDATA\AutomaticBrowserSwitcher\choice.txt"
 function Get-Default { (Get-ItemProperty $key -ErrorAction SilentlyContinue).ProgId }
 
 # A tiny web server on this PC: it records which browser asks for each test page, and when.
@@ -120,7 +120,7 @@ try {
         return
     }
 
-    if ((Get-Default) -ne $routerId) { throw "The router is not the default browser (default is $(Get-Default)). Run Install-RouterTest.ps1 -MakeDefault." }
+    if ((Get-Default) -ne $routerId) { throw "The router is not the default browser (default is $(Get-Default)). Set up fast switching first." }
     "--- links and switches, $Rounds rounds (opens test tabs)"
     $wrong = 0
     foreach ($i in 1..$Rounds) {

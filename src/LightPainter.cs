@@ -1,4 +1,3 @@
-// EXPERIMENT - never release from this branch.
 // Draws the Light capsule. Kept apart from LightCard, so that the drawing library
 // (System.Drawing) is loaded only when a picture has to be drawn, not on every switch.
 using System;

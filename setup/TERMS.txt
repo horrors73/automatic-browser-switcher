@@ -1,25 +1,42 @@
 AUTOMATIC BROWSER SWITCHER - PRIVACY, SECURITY AND TERMS
 
 WHAT IT DOES
-It changes your default browser between Brave and Google Chrome by opening
-Windows Settings (kept invisible) and pressing "Set default". Settings may take
-keyboard focus for a few seconds, and an open Settings window is closed.
+It switches which browser opens your web links: Brave or Google Chrome.
+- Fast switching: Switch Browser registers itself as a browser. Once you press
+  "Set default" for it in Windows Settings, it is your default browser and
+  passes each web link straight to Brave or Chrome, whichever is switched on.
+  A switch only changes which one, in about 0.1 s.
+- Until fast switching is set up, a switch opens Windows Settings (kept
+  invisible) and presses "Set default" for the browser. Settings may take
+  keyboard focus for a few seconds, and an open Settings window is closed.
+- Browsers won't ask to be your default: for your Windows account it sets
+  each browser's own policy (Brave, Chrome and Edge: DefaultBrowserSettingEnabled
+  = 0; Firefox: DontCheckDefaultBrowser = 1). They then show "Managed by your
+  organization". Windows asks for administrator permission once to set them.
+  Policies that were already there are left alone.
+- Uninstalling removes the policies it added, hands the default back to the
+  browser that was switched on, and removes its registration.
 
 PRIVACY
 - No account, no analytics, no advertising, no tracking.
+- With fast switching, every web link you open passes through Switch Browser.
+  It hands each link straight to the browser and never saves, logs or sends it.
 - It does not read your browsing history, bookmarks, passwords or cookies.
 - It reads which browser is the default, the two browsers' icons and its own
   shortcuts.
-- On this PC it keeps its icons and, if a switch ever got stuck, a short note
-  saying at which step.
+- On this PC it keeps its icons, which browser is switched on, the notification
+  settings, a list of the browser policies it added and, if a switch ever got
+  stuck, a short note saying at which step.
 - The only internet use is for updates: after every successful switch it asks
   GitHub for the latest release. GitHub receives your IP address and the app's
   name, under GitHub's own privacy statement. There is currently no setting to
   turn this check off.
 
 SECURITY
-- Installs for your Windows account only and needs no administrator rights.
-- It runs as PowerShell scripts that you can read in its install folder.
+- Installs for your Windows account only. It asks for administrator
+  permission once, only to set the browser policies; you can say no.
+- It runs as a small program and PowerShell scripts in its install folder. The
+  source code of both is on GitHub.
 - An update is downloaded only if you press Update, and is run only if it is
   signed with the project's key.
 - This setup file is not signed with a Windows code-signing certificate, so

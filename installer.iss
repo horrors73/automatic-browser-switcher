@@ -2,7 +2,7 @@
 ; Output: dist\AutomaticBrowserSwitcher-Setup.exe
 
 #ifndef AppVer
-  #define AppVer "1.8.3"
+  #define AppVer "2.0.0"
 #endif
 ; The name of this release, shown in the setup file's properties. Set it with AppVer;
 ; leave it empty for a release without a name.
@@ -13,7 +13,7 @@
   #define ReleaseLabel AppVer + " " + ReleaseName
 #endif
 ; Raise this when setup\TERMS.txt changes, so that people are shown the new text.
-#define TermsVersion "2"
+#define TermsVersion "3"
 ; /DPreview builds a setup for looking at the pages: it installs into its own folder and
 ; touches no shortcuts, pins, registry entries or settings. Never publish such a build.
 
@@ -33,7 +33,8 @@ VersionInfoVersion={#AppVer}
 VersionInfoDescription=Automatic Browser Switcher {#ReleaseLabel} Setup
 VersionInfoProductName=Automatic Browser Switcher
 VersionInfoProductTextVersion={#ReleaseLabel}
-; Installs for the current user only, so no administrator rights are needed
+; Installs for the current user only. Admin permission is asked once, only for the browser
+; policies (SwitchBrowser.exe --quiet-browsers-on), and the setup carries on without it.
 PrivilegesRequired=lowest
 #ifdef Preview
 DefaultDirName={localappdata}\Temp\BrowserSwitcherPreview
@@ -70,6 +71,8 @@ LicenseNotAccepted=I &do not accept
 FinishedHeadingLabel=Switch Browser is ready
 
 [Files]
+; Built by src\build.ps1
+Source: "dist\SwitchBrowser.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Switch-Browser.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Update.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Banner.ps1"; DestDir: "{app}"; Flags: ignoreversion
@@ -87,8 +90,9 @@ Root: HKCU; Subkey: "Software\AutomaticBrowserSwitcher"; ValueType: string; Valu
 
 #ifndef Preview
 [Icons]
-Name: "{userdesktop}\Switch Browser"; Filename: "{sys}\conhost.exe"; Parameters: "--headless ""{sys}\WindowsPowerShell\v1.0\powershell.exe"" -NoProfile -ExecutionPolicy RemoteSigned -File ""{app}\Switch-Browser.ps1"""; IconFilename: "{sys}\shell32.dll"; IconIndex: 238; Comment: "Toggle default browser: Brave / Chrome"
-Name: "{userprograms}\Switch Browser"; Filename: "{sys}\conhost.exe"; Parameters: "--headless ""{sys}\WindowsPowerShell\v1.0\powershell.exe"" -NoProfile -ExecutionPolicy RemoteSigned -File ""{app}\Switch-Browser.ps1"""; IconFilename: "{sys}\shell32.dll"; IconIndex: 238; Comment: "Toggle default browser: Brave / Chrome"
+Name: "{userdesktop}\Switch Browser"; Filename: "{app}\SwitchBrowser.exe"; Parameters: "--toggle"; IconFilename: "{app}\app.ico"; Comment: "Switch between Brave and Chrome"
+Name: "{userprograms}\Switch Browser"; Filename: "{app}\SwitchBrowser.exe"; Parameters: "--toggle"; IconFilename: "{app}\app.ico"; Comment: "Switch between Brave and Chrome"
+Name: "{userprograms}\Switch Browser Settings"; Filename: "{app}\SwitchBrowser.exe"; Parameters: "--settings"; IconFilename: "{app}\app.ico"; Comment: "Settings for Switch Browser"
 
 #endif
 
@@ -97,13 +101,27 @@ Name: "{userprograms}\Switch Browser"; Filename: "{sys}\conhost.exe"; Parameters
 Type: filesandordirs; Name: "{localappdata}\AutomaticBrowserSwitcher"
 
 [Run]
+#ifndef Preview
+; A new install: Windows Settings opens on Switch Browser's page, to press "Set default".
+Filename: "{app}\SwitchBrowser.exe"; Parameters: "--set-up"; Flags: nowait skipifsilent; Check: IsFresh
+; An update from 1.x, also a silent one: What's new, once.
+Filename: "{app}\SwitchBrowser.exe"; Parameters: "--whats-new"; Flags: nowait; Check: FromVersion1
+#endif
 Filename: "{win}\explorer.exe"; Parameters: "/select,""{userdesktop}\Switch Browser.lnk"""; Description: "Highlight the desktop icon so I can pin it"; Flags: postinstall nowait skipifsilent; Check: NotPinned
+
+#ifndef Preview
+[UninstallRun]
+; Before the files go: removes the browser policies, hands the default back to the
+; switched-on browser if Switch Browser is the default, and unregisters.
+Filename: "{app}\SwitchBrowser.exe"; Parameters: "--uninstall"; RunOnceId: "SwitchBrowserUninstall"; Flags: waituntilterminated
+#endif
 
 [Code]
 var
   InstalledVersion: String;
   Pinned: Boolean;
   HowToPage: TOutputMsgWizardPage;
+  WorksPage: TWizardPage;
 
 function ShownToUser(): Boolean;
 begin
@@ -115,13 +133,33 @@ begin
   Result := not Pinned;
 end;
 
+function IsFresh(): Boolean;
+begin
+  Result := InstalledVersion = '';
+end;
+
+function FromVersion1(): Boolean;
+begin
+  Result := Copy(InstalledVersion, 1, 2) = '1.';
+end;
+
+// A pinned or other shortcut that runs Switch Browser, old (the script) or new (the program).
+function IsSwitchLink(Link: Variant): Boolean;
+var
+  Args, Target: String;
+begin
+  Args := Link.Arguments;
+  Target := Link.TargetPath;
+  Result := (Pos('switch-browser.ps1', Lowercase(Args)) > 0) or
+            (Pos('\switchbrowser.exe', Lowercase(Target)) > 0);
+end;
+
 // Is a Switch Browser button already on the taskbar?
 function FindPin(): Boolean;
 var
   Found: TFindRec;
   Folder: String;
   Shell, Link: Variant;
-  Args: String;
 begin
   Result := False;
   Folder := ExpandConstant('{userappdata}\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\');
@@ -131,8 +169,7 @@ begin
     repeat
       try
         Link := Shell.CreateShortcut(Folder + Found.Name);
-        Args := Link.Arguments;
-        if Pos('switch-browser.ps1', Lowercase(Args)) > 0 then
+        if IsSwitchLink(Link) then
           Result := True;
       except
         Log('Could not read shortcut ' + Found.Name);
@@ -181,20 +218,73 @@ begin
   end;
 end;
 
+// One block of text on a page, at Top.
+function AddText(Page: TWizardPage; Top: Integer; Left: Integer; Text: String; Bold: Boolean; Glyph: Boolean): TNewStaticText;
+begin
+  Result := TNewStaticText.Create(Page);
+  Result.Parent := Page.Surface;
+  Result.Left := Left;
+  Result.Top := Top;
+  Result.AutoSize := False;
+  Result.WordWrap := True;
+  Result.Width := Page.SurfaceWidth - Left;
+  if Glyph then
+  begin
+    Result.Font.Name := 'Segoe Fluent Icons';
+    Result.Font.Size := 11;
+    Result.Width := ScaleX(20);
+  end;
+  if Bold then
+    Result.Font.Style := [fsBold];
+  Result.Caption := Text;
+  Result.AutoSize := True;
+end;
+
+// How Switch Browser works: stated, not chosen. Shown for a new install and an update from 1.x.
+procedure MakeWorksPage();
+var
+  Top, Indent: Integer;
+  Line: TNewStaticText;
+begin
+  WorksPage := CreateCustomPage(wpLicense, 'How Switch Browser works', 'Two things to know before installing.');
+  Indent := ScaleX(26);
+  Top := 0;
+  AddText(WorksPage, Top, 0, #$E946, False, True);
+  Line := AddText(WorksPage, Top, Indent, 'Fast switching', True, False);
+  Top := Line.Top + Line.Height + ScaleY(4);
+  Line := AddText(WorksPage, Top, Indent,
+    'Switch Browser becomes your default browser and passes each link straight to Brave or Chrome, so switching takes 0.1 s ' +
+    'without opening Windows Settings each time. Links are never saved or sent. After setup, Windows Settings opens once: ' +
+    'press "Set default" for Switch Browser.', False, False);
+  Top := Line.Top + Line.Height + ScaleY(18);
+  AddText(WorksPage, Top, 0, #$E946, False, True);
+  Line := AddText(WorksPage, Top, Indent, 'Browsers won''t ask to be your default', True, False);
+  Top := Line.Top + Line.Height + ScaleY(4);
+  Line := AddText(WorksPage, Top, Indent,
+    'Switch Browser stops Brave, Chrome, Edge and Firefox asking to be your default browser. They will show ' +
+    '"Managed by your organization". This is removed when you uninstall Switch Browser.', False, False);
+  Top := Line.Top + Line.Height + ScaleY(14);
+  Line := AddText(WorksPage, Top, Indent, #$EA18, False, True);
+  Line.Font.Color := $05BCFB;
+  AddText(WorksPage, Top, Indent + ScaleX(24),
+    'Windows asks for admin permission once for this. If you say no, Switch Browser still installs; the browsers just keep asking.', False, False);
+end;
+
 procedure InitializeWizard();
 begin
   ReadState();
   HowToPage := CreateOutputMsgPage(wpLicense, 'How to use it', 'Three things to know',
     '1.  Pin it. After setup, right-click the Switch Browser icon on your desktop, choose "Show more options", then "Pin to taskbar".' + #13#10#13#10 +
-    '2.  Click it to switch. Brave becomes Chrome, Chrome becomes Brave. Wait for "... is default" before typing.' + #13#10#13#10 +
-    '3.  Read the icon. It shows which browser is your default right now.' + #13#10#13#10#13#10 +
-    'If a click does nothing after a few seconds, click again.');
+    '2.  Click it to switch. Brave becomes Chrome, Chrome becomes Brave. With fast switching set up, it takes about 0.1 s.' + #13#10#13#10 +
+    '3.  Read the icon. It shows which browser is switched on right now.' + #13#10#13#10#13#10 +
+    'Click the notification for Settings.');
+  MakeWorksPage();
 
   if InstalledVersion = '' then
   begin
     WizardForm.WelcomeLabel1.Caption := 'One click between Brave and Chrome';
-    WizardForm.WelcomeLabel2.Caption := 'Switch Browser puts a button on your taskbar that changes your default browser.' + #13#10#13#10 +
-      'Setup installs version {#AppVer} for your account only. No administrator rights needed.';
+    WizardForm.WelcomeLabel2.Caption := 'Switch Browser puts a button on your taskbar that switches between Brave and Chrome.' + #13#10#13#10 +
+      'Setup installs version {#AppVer} for your account only.';
   end
   else if InstalledVersion = '{#AppVer}' then
   begin
@@ -226,7 +316,9 @@ begin
 #endif
   end
   else if PageID = HowToPage.ID then
-    Result := (InstalledVersion <> '') or Pinned;
+    Result := (InstalledVersion <> '') or Pinned
+  else if PageID = WorksPage.ID then
+    Result := not (IsFresh() or FromVersion1());
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
@@ -237,6 +329,9 @@ begin
       WizardForm.FinishedLabel.Caption := 'Your taskbar button is already pinned. Click it to switch browsers.'
     else
       WizardForm.FinishedLabel.Caption := 'One last step: right-click the Switch Browser icon on your desktop, choose "Show more options", then "Pin to taskbar".';
+    if IsFresh() then
+      WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10 +
+        'For fast switching, press "Set default" for Switch Browser in the Windows Settings page that opened.';
   end;
 end;
 
@@ -253,21 +348,20 @@ end;
 procedure UpdatePins();
 var
   Found: TFindRec;
-  Folder, Args, NewArgs: String;
+  Folder, NewArgs: String;
   Shell, Link: Variant;
 begin
   Folder := ExpandConstant('{userappdata}\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\');
-  NewArgs := ExpandConstant('--headless "{sys}\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy RemoteSigned -File "{app}\Switch-Browser.ps1"');
+  NewArgs := '--toggle';
   if FindFirst(Folder + '*.lnk', Found) then
   try
     Shell := CreateOleObject('WScript.Shell');
     repeat
       try
         Link := Shell.CreateShortcut(Folder + Found.Name);
-        Args := Link.Arguments;
-        if Pos('switch-browser.ps1', Lowercase(Args)) > 0 then
+        if IsSwitchLink(Link) then
         begin
-          Link.TargetPath := ExpandConstant('{sys}\conhost.exe');
+          Link.TargetPath := ExpandConstant('{app}\SwitchBrowser.exe');
           Link.Arguments := NewArgs;
           Link.Save();
           Log('Updated pinned shortcut: ' + Found.Name);
@@ -294,13 +388,30 @@ begin
     Log('Could not start the icon update.');
 end;
 
+// Runs the installed program and waits for it.
+procedure RunApp(Params: String);
+var
+  Code: Integer;
+begin
+  if Exec(ExpandConstant('{app}\SwitchBrowser.exe'), Params, '', SW_SHOW, ewWaitUntilTerminated, Code) then
+    Log('SwitchBrowser.exe ' + Params + ': exit code ' + IntToStr(Code))
+  else
+    Log('Could not run SwitchBrowser.exe ' + Params);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
 #ifndef Preview
   if CurStep = ssPostInstall then
   begin
     UpdatePins();
+    // Registers fast switching; links start with the browser that is the default now.
+    RunApp('--register');
     UpdateIcon();
+    // Browsers stop asking to be default: one Windows admin prompt, if not done already.
+    // A silent update leaves this to What's new.
+    if not WizardSilent() then
+      RunApp('--quiet-browsers-on');
   end;
 #endif
 end;

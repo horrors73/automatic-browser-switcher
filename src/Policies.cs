@@ -1,7 +1,7 @@
-// EXPERIMENT - never release from this branch.
-// "Stop browsers asking to be default": the per-user policies for Brave, Chrome, Edge and
-// Firefox. The same work as Set-QuietBrowsers.ps1, with the same record file, so either can
-// undo what the other did. Windows usually lets only administrators write policies, so the
+// Browsers stop asking to be the default: the per-user policies for Brave, Chrome, Edge and
+// Firefox. Part of Switch Browser: set up by the setup (or What's new, or Settings) and removed
+// on uninstall. The record file lists what was added, so only that is removed. Windows usually
+// lets only administrators write policies, so the
 // change runs elevated when needed (one Windows prompt). The user is named by SID, so an
 // administrator's credentials still change the right user.
 using System;
@@ -76,11 +76,10 @@ static class QuietBrowsers
                 }
                 finally
                 {
-                    if (written.Count > 0)
-                    {
-                        Directory.CreateDirectory(Path.GetDirectoryName(record));
-                        File.AppendAllLines(record, written);
-                    }
+                    // Written even when empty (every value was already set by someone else),
+                    // so that the setup knows this was done and does not ask again.
+                    Directory.CreateDirectory(Path.GetDirectoryName(record));
+                    File.AppendAllLines(record, written);
                 }
                 return 0;
             }

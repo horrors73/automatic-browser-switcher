@@ -1,8 +1,8 @@
-// EXPERIMENT - never release from this branch.
-// A link router: it is registered as a browser and chosen once as the Windows default.
-// Every web link then comes here and is passed to Brave or Google Chrome, whichever is
-// switched on. Switching only changes a saved choice, so it needs no Windows Settings.
-// It never records or sends the links it opens.
+// Switch Browser. Fast switching: this program is registered as a browser and chosen once as
+// the Windows default. Every web link then comes here and is passed to Brave or Google Chrome,
+// whichever is switched on. Switching only changes a saved choice, so it needs no Windows
+// Settings. It never records or sends the links it opens. Until fast switching is set up, the
+// taskbar button runs Switch-Browser.ps1, which changes the default through Windows Settings.
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -15,15 +15,20 @@ using Microsoft.Win32;
 
 static class Names
 {
-    public const string AppKey = "AutomaticBrowserSwitcherRouterTest";
-    public const string ProgId = "AutomaticBrowserSwitcherRouterTest.Link";
-    public const string Title = "Switch Browser (router test)";
+    // Must match AppVer in installer.iss (build.ps1 checks).
+    public const string Version = "2.0.0";
+    public const string AppKey = "AutomaticBrowserSwitcher";
+    public const string ProgId = "AutomaticBrowserSwitcher.Link";
+    public const string Title = "Switch Browser";
+    // Shared with Switch-Browser.ps1, so that two switches never run at once.
+    public const string SwitchLock = @"Local\AutomaticBrowserSwitcher";
     static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-    public static readonly string Data = Path.Combine(Local, "AutomaticBrowserSwitcherRouterTest");
+    // Shared with Switch-Browser.ps1, which draws the icons here. Removed on uninstall.
+    public static readonly string Data = Path.Combine(Local, "AutomaticBrowserSwitcher");
     public static readonly string ChoiceFile = Path.Combine(Data, "choice.txt");
-    // The installed app's icons, only read here.
-    public static readonly string AppIcons = Path.Combine(Local, "AutomaticBrowserSwitcher");
+    public static readonly string AppIcons = Data;
     public static string Exe { get { return Assembly.GetExecutingAssembly().Location; } }
+    public static string Folder { get { return Path.GetDirectoryName(Exe); } }
 }
 
 // The 64-bit registry, also when this program runs as 32-bit (where Windows would otherwise
@@ -55,7 +60,7 @@ static class Settings
         return all;
     }
 
-    static string Get(string name, string fallback)
+    public static string Get(string name, string fallback)
     {
         foreach (var pair in All()) if (pair[0] == name) return pair[1];
         return fallback;
@@ -274,7 +279,7 @@ static class Registration
         string exe = Names.Exe;
         using (var key = Hive.User.CreateSubKey(@"Software\Classes\" + Names.ProgId))
         {
-            key.SetValue("", "Web link (router test)");
+            key.SetValue("", "Web link");
             using (var icon = key.CreateSubKey("DefaultIcon")) icon.SetValue("", exe + ",0");
             using (var open = key.CreateSubKey(@"shell\open\command")) open.SetValue("", "\"" + exe + "\" --single-argument %1");
         }
@@ -286,7 +291,7 @@ static class Registration
             using (var caps = key.CreateSubKey("Capabilities"))
             {
                 caps.SetValue("ApplicationName", Names.Title);
-                caps.SetValue("ApplicationDescription", "Experiment: sends each web link to Brave or Google Chrome, whichever is switched on.");
+                caps.SetValue("ApplicationDescription", "Sends each web link to Brave or Google Chrome, whichever is switched on.");
                 caps.SetValue("ApplicationIcon", exe + ",0");
                 using (var urls = caps.CreateSubKey("URLAssociations"))
                 {
@@ -298,6 +303,24 @@ static class Registration
         using (var apps = Hive.User.CreateSubKey(@"Software\RegisteredApplications"))
             apps.SetValue(Names.AppKey, ClientKey + @"\Capabilities");
         Native.SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
+        if (!Browsers.RouterIsDefault()) MatchWindows();
+        return 0;
+    }
+
+    // Links go to the browser that is the Windows default now (Brave if it is neither).
+    public static void MatchWindows()
+    {
+        string now = Browsers.DefaultProgId("https");
+        Browsers.Choose(now.StartsWith("Chrome", StringComparison.OrdinalIgnoreCase) && Browsers.Installed("Google Chrome") ? "Google Chrome" : "Brave");
+    }
+
+    // Fast switching: registers, then opens Windows Settings on Switch Browser's page, where
+    // the user presses "Set default" (Windows lets no app do that itself).
+    public static int SetUp()
+    {
+        Register();
+        if (!Browsers.RouterIsDefault())
+            Process.Start("ms-settings:defaultapps?registeredAppUser=" + Names.AppKey).Dispose();
         return 0;
     }
 
@@ -312,7 +335,41 @@ static class Registration
     }
 }
 
-// Points the router's own shortcuts at the icon of the switched-on browser.
+// The 1.8 way of switching, in Switch-Browser.ps1: used until fast switching is set up, to
+// check for updates, and on uninstall to hand the default back to a browser.
+static class Classic
+{
+    public static Process Start(string arguments)
+    {
+        // This program is 32-bit: Sysnative reaches the 64-bit system folder, as the pin did.
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        string system = Path.Combine(windows, Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess ? "Sysnative" : "System32");
+        string script = Path.Combine(Names.Folder, "Switch-Browser.ps1");
+        var start = new ProcessStartInfo(Path.Combine(system, "conhost.exe"),
+            "--headless \"" + Path.Combine(system, @"WindowsPowerShell\v1.0\powershell.exe") +
+            "\" -NoProfile -ExecutionPolicy RemoteSigned -File \"" + script + "\" " + arguments);
+        start.UseShellExecute = false;
+        start.WorkingDirectory = Names.Folder;
+        return Process.Start(start);
+    }
+}
+
+// Run by the uninstaller, before the app's files and data are removed.
+static class Uninstall
+{
+    public static int Run()
+    {
+        if (QuietBrowsers.On) QuietBrowsers.Change(false);
+        // Hand the default to the switched-on browser, so links still open after uninstall.
+        if (Browsers.RouterIsDefault())
+            using (var p = Classic.Start("-Target \"" + (Browsers.Chosen() ?? "Brave") + "\""))
+                p.WaitForExit(60000);
+        Registration.Unregister();
+        return 0;
+    }
+}
+
+// Points the app's own shortcuts at the icon of the switched-on browser.
 static class Shortcuts
 {
     public static string Icon(string browser)
@@ -372,14 +429,27 @@ static class Program
             {
                 case "--single-argument": Trace.Mark("link"); return Links.Open(After(first));
                 case "": return Links.OpenBrowser();
-                case "--toggle": return Settings.Light ? LightToggle.Run(false) : Toggle.Run(false);
+                case "--toggle":
+                    {
+                        // Until fast switching is set up, the 1.8 way (which checks for updates itself).
+                        if (!Browsers.RouterIsDefault()) { Classic.Start("").Dispose(); return 0; }
+                        int result = Settings.Light ? LightToggle.Run(false) : Toggle.Run(false);
+                        if (result == 0) Classic.Start("-CheckUpdate").Dispose();
+                        return result;
+                    }
                 case "--toggle-light": return LightToggle.Run(false);
                 // Show a notification without switching, for measuring.
                 case "--preview-rich": return Toggle.Run(true);
                 case "--preview-light": return LightToggle.Run(true);
                 case "--settings": return SettingsApp.Run();
-                // Run elevated by the Settings window: on|off, the user's SID, the record file.
+                // Once after an update from 1.x (run by the setup); "--whats-new show" always.
+                case "--whats-new": return WhatsNew.Run(args.Length > 1 && args[1] == "show");
+                // By the setup: browsers stop asking to be default (asks for admin if Windows needs it).
+                case "--quiet-browsers-on": return QuietBrowsers.On || QuietBrowsers.Change(true) ? 0 : 1;
+                // Run elevated by QuietBrowsers.Change: on|off, the user's SID, the record file.
                 case "--quiet-browsers": return QuietBrowsers.Apply(args[1] == "on", args[2], args[3]);
+                case "--set-up": return Registration.SetUp();
+                case "--uninstall": return Uninstall.Run();
                 case "--register": return Registration.Register();
                 case "--unregister": return Registration.Unregister();
                 case "--status":

@@ -1,17 +1,31 @@
 # Changelog
 
-**Current build: 1.8.3** ([latest release](https://github.com/horrors73/automatic-browser-switcher/releases/latest))
+**Current build: 2.0.0, not released yet** (to come as a pre-release first). **Latest release: 1.8.3** ([latest release](https://github.com/horrors73/automatic-browser-switcher/releases/latest))
 
 ## Branches
 
 | Branch | What is in it | Build | State |
 |---|---|---|---|
 | `main` | The released code | 1.8.3 | Current |
+| `release-2.0` | Fast switching, Light notification, Settings, What's new; browsers stop asking | 2.0.0 | Being tested; pre-release first |
+| `settings-window` | The Settings window, opened from the notification | Experiment | Part of `release-2.0` |
+| `light-notification` | The Light notification and its measurements | Experiment | Part of `release-2.0` |
+| `link-router` | Fast switching (the link router) and the browser policies | Experiment | Part of `release-2.0` |
 | `check-every-switch` | Update check after every successful switch | 1.8.3 | Released, part of `main` |
 | `faster-switch` | Settings starts during the drop; icons redrawn only when needed | 1.8.2 | Released, part of `main` |
 | `compiled-prototype` | One switch written in C#, to compare memory and time | Based on 1.8.1 | Experiment, never released |
 
 ## Versions
+
+### 2.0.0
+- **Fast switching.** Switch Browser becomes the default browser once, and passes each web link to Brave or Chrome. A switch takes about 0.1 s and no longer opens Windows Settings. Links are never saved or sent. Until it is set up, switching works the 1.x way.
+- **Light notification**, the new default: "Switched to Chrome / Links now open in Chrome", shown in under 0.1 s. Rich (the glass capsule) and Auto are still available.
+- The notification stays 5 s (or 3 or 8), waits while the pointer is over it, and opens Settings when clicked.
+- **Settings**: style, position (top centre or top right), time on screen, update check, terms, privacy, What's new.
+- **Browsers won't ask to be your default**: Brave, Chrome, Edge and Firefox, through their own policies. Admin permission once; removed on uninstall.
+- **What's new** shows once after updating from 1.x, with one Set up button.
+- Uninstall hands the default back to the switched-on browser.
+- New terms (fast switching and the policies). The setup asks you to accept them.
 
 ### 1.8.3
 - Checks for an update after every successful switch, instead of at most every 30 minutes.

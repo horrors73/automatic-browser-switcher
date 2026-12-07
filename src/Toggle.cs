@@ -1,4 +1,3 @@
-// EXPERIMENT - never release from this branch.
 // The switch: flips the saved choice at once, then shows the same capsule as the app.
 // Kept in its own file and class, so that opening a link never loads the window code.
 using System;
@@ -23,8 +22,8 @@ static class Toggle
     // preview: show the capsule without switching anything (for measuring).
     public static int Run(bool preview)
     {
-        var mutex = new Mutex(false, @"Local\AutomaticBrowserSwitcherRouterTest");
-        try { if (!mutex.WaitOne(0)) return 0; }
+        var mutex = new Mutex(false, Names.SwitchLock);
+        try { if (!mutex.WaitOne(0)) return 3; }         // a switch is already running
         catch (AbandonedMutexException) { }
         try
         {
@@ -33,7 +32,6 @@ static class Toggle
             string from = Browsers.Chosen();
             string problem = null;
             if (preview) { }
-            else if (!Browsers.RouterIsDefault()) problem = "The router is not your default browser";
             else if (from == null || !Browsers.Installed(Browsers.Other(from))) problem = "Brave and Chrome are not both installed";
             if (problem != null)
             {

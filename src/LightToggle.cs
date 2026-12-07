@@ -1,4 +1,3 @@
-// EXPERIMENT - never release from this branch.
 // The Light notification: the same capsule, drawn as a picture and shown in a plain Windows
 // layered window. WPF is never loaded. The pictures are drawn once and saved; later switches
 // load the saved pixels, so the drawing library is not loaded either. While the card moves,
@@ -17,8 +16,8 @@ static class LightToggle
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static int Run(bool preview)
     {
-        var mutex = new Mutex(false, @"Local\AutomaticBrowserSwitcherRouterTest");
-        try { if (!mutex.WaitOne(0)) return 0; }
+        var mutex = new Mutex(false, Names.SwitchLock);
+        try { if (!mutex.WaitOne(0)) return 3; }         // a switch is already running
         catch (AbandonedMutexException) { }
         try
         {
@@ -27,8 +26,7 @@ static class LightToggle
             string problem = null;
             if (!preview)
             {
-                if (!Browsers.RouterIsDefault()) problem = "The router is not your default browser";
-                else if (from == null || !Browsers.Installed(Browsers.Other(from))) problem = "Brave and Chrome are not both installed";
+                if (from == null || !Browsers.Installed(Browsers.Other(from))) problem = "Brave and Chrome are not both installed";
             }
             if (problem != null)
             {
