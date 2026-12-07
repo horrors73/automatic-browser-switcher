@@ -331,14 +331,16 @@ static class Registration
         Browsers.Choose(now.StartsWith("Chrome", StringComparison.OrdinalIgnoreCase) && Browsers.Installed("Google Chrome") ? "Google Chrome" : "Brave");
     }
 
-    // Fast switching: registers, then opens Windows Settings on Switch Browser's page, where
-    // the user presses "Set default" (Windows lets no app do that itself).
-    public static int SetUp()
+    // Fast switching: registers, then has "Set default" pressed for Switch Browser in Windows
+    // Settings, unseen, the way a 1.x switch presses it for a browser (Switch-Browser.ps1
+    // -Target). If that cannot be done, the script opens the page for the user to press it.
+    // True when Switch Browser is the default afterwards.
+    public static bool SetUp()
     {
         Register();
-        if (!Browsers.RouterIsDefault())
-            Native.OpenSettings("ms-settings:defaultapps?registeredAppUser=" + Names.AppKey);
-        return 0;
+        if (Browsers.RouterIsDefault()) return true;
+        using (var p = Classic.Start("-Target \"Switch Browser\"")) p.WaitForExit(90000);
+        return Browsers.RouterIsDefault();
     }
 
     public static int Unregister()
@@ -358,14 +360,16 @@ static class Classic
 {
     public static Process Start(string arguments)
     {
-        // This program is 32-bit: Sysnative reaches the 64-bit system folder, as the pin did.
+        // This program is 32-bit: Sysnative reaches the 64-bit PowerShell, as the 1.x pin used.
+        // Started directly with no console window (conhost --headless, as the pin ran it, does
+        // not work when started from a program).
         string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         string system = Path.Combine(windows, Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess ? "Sysnative" : "System32");
         string script = Path.Combine(Names.Folder, "Switch-Browser.ps1");
-        var start = new ProcessStartInfo(Path.Combine(system, "conhost.exe"),
-            "--headless \"" + Path.Combine(system, @"WindowsPowerShell\v1.0\powershell.exe") +
-            "\" -NoProfile -ExecutionPolicy RemoteSigned -File \"" + script + "\" " + arguments);
+        var start = new ProcessStartInfo(Path.Combine(system, @"WindowsPowerShell\v1.0\powershell.exe"),
+            "-NoProfile -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File \"" + script + "\" " + arguments);
         start.UseShellExecute = false;
+        start.CreateNoWindow = true;
         start.WorkingDirectory = Names.Folder;
         return Process.Start(start);
     }
@@ -465,7 +469,7 @@ static class Program
                 case "--quiet-browsers-on": return QuietBrowsers.On || QuietBrowsers.Change(true) ? 0 : 1;
                 // Run elevated by QuietBrowsers.Change: on|off, the user's SID, the record file.
                 case "--quiet-browsers": return QuietBrowsers.Apply(args[1] == "on", args[2], args[3]);
-                case "--set-up": return Registration.SetUp();
+                case "--set-up": return Registration.SetUp() ? 0 : 1;
                 case "--uninstall": return Uninstall.Run();
                 case "--register": return Registration.Register();
                 case "--unregister": return Registration.Unregister();

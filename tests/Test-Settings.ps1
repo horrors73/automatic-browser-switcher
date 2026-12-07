@@ -63,13 +63,13 @@ try {
         Check "Pick '$($case[0])'" $saved "settings.txt has $($case[1]): $saved"
     }
     Check "No 'Windows' style" (-not (Find $root 'Windows')) 'hidden for 2.0'
-    # The Set up buttons show only for what is not set up yet.
+    # The Set up buttons can be pressed only for what is not set up yet (greyed out after).
     $fastOn = (& $Exe --status | Out-String) -match 'default: True'
     $fastButton = Find $root 'Set up fast switching'
-    Check 'Fast switching: Set up shown only when needed' ([bool]$fastButton -ne $fastOn) "set up: $fastOn, button: $([bool]$fastButton)"
+    Check 'Fast switching: Set up greyed once set up' ($fastButton.Current.IsEnabled -ne $fastOn) "set up: $fastOn, button enabled: $($fastButton.Current.IsEnabled)"
     $quietOn = Test-Path "$data\policies-set.txt"
     $quietButton = Find $root "Set up: browsers won't ask to be default"
-    Check "Browsers won't ask: Set up shown only when needed" ([bool]$quietButton -ne $quietOn) "set up: $quietOn, button: $([bool]$quietButton)"
+    Check "Browsers won't ask: Set up greyed once set up" ($quietButton.Current.IsEnabled -ne $quietOn) "set up: $quietOn, button enabled: $($quietButton.Current.IsEnabled)"
 
     # Check now: asks GitHub for the latest version number.
     (Find $root 'Check now').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -96,9 +96,12 @@ try {
     Check "What's new opens" ($w.MainWindowHandle -ne 0) "after $($clock.ElapsedMilliseconds) ms"
     Start-Sleep -Milliseconds 600
     $wRoot = $A::FromHandle($w.MainWindowHandle)
-    $later = Find $wRoot 'Later'; $setUp = Find $wRoot 'Set up'; $done = Find $wRoot 'Done'
-    Check "What's new buttons" (($later -and $setUp) -or $done) "Later: $([bool]$later), Set up: $([bool]$setUp), Done: $([bool]$done)"
-    $(if ($later) { $later } else { $done }).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $byId = { param($id) $wRoot.FindFirst('Descendants', (New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty, $id))) }
+    $setUp = & $byId 'SetUpButton'; $other = & $byId 'LaterButton'
+    $allSet = $fastOn -and $quietOn
+    $buttonsRight = if ($allSet) { -not $setUp.Current.IsEnabled -and $other.Current.Name -eq 'Close' } else { $setUp.Current.IsEnabled -and $other.Current.Name -eq 'Later' }
+    Check "What's new buttons" $buttonsRight "all set up: $allSet; Set up enabled: $($setUp.Current.IsEnabled); other: $($other.Current.Name)"
+    $other.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $closed = $w.WaitForExit(5000)
     $seen = (Get-Content $settingsFile -ErrorAction SilentlyContinue) -contains 'seen=2.0.0'
     Check "What's new: Later closes and marks seen" ($closed -and $seen) "closed: $closed, seen: $seen"

@@ -9,7 +9,7 @@
 
 1. **[Download AutomaticBrowserSwitcher-Setup.exe](https://github.com/horrors73/automatic-browser-switcher/releases/latest/download/AutomaticBrowserSwitcher-Setup.exe)**
 2. Double-click it and follow the setup. It shows the [privacy, security and terms](setup/TERMS.txt) to accept and how the app works. It installs for your user only; Windows asks for administrator permission once, to stop the browsers asking to be default (you can say no).
-3. Windows Settings opens on **Switch Browser**: press **Set default**. This turns on fast switching; Windows does not let any app do it for you.
+3. At the end it sets up fast switching: it makes Switch Browser your default browser, pressing **Set default** in Windows Settings for you, unseen (a notification says when it is on).
 4. To pin it, right-click the **Switch Browser** desktop icon, choose **Show more options** > **Pin to taskbar**.
 
 Windows does not let installers pin to the taskbar, so you do that last click yourself.

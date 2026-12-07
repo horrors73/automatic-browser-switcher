@@ -94,20 +94,14 @@ static class SettingsApp
             Find<Button>("TryButton").Click += (s, e) =>
                 Native.Start(Names.Exe, Settings.Light ? "--preview-light" : "--preview-rich");
 
-            Find<Button>("FastSetUp").Click += (s, e) =>
-            {
-                Registration.SetUp();
-                Find<TextBlock>("FastNote").Text = "Windows Settings is open: press \"Set default\" for Switch Browser, then come back here.";
-            };
-            Find<Button>("QuietSetUp").Click += (s, e) =>
-            {
-                var button = Find<Button>("QuietSetUp");
-                button.IsEnabled = false;
-                bool done = QuietBrowsers.Change(true);
-                button.IsEnabled = true;
-                Refresh();
-                if (!done) Find<TextBlock>("QuietNote").Text = "Not set up: Windows' permission was not given.";
-            };
+            // Set up runs in the background; the window says when it is done, and the button stays
+            // greyed out from then on.
+            Find<Button>("FastSetUp").Click += (s, e) => InBackground("FastSetUp", "FastNote",
+                "Setting up: a notification shows when it is done...", () => Registration.SetUp(),
+                "Not set up yet: press \"Set default\" for Switch Browser in the Settings page that opened, then come back here.");
+            Find<Button>("QuietSetUp").Click += (s, e) => InBackground("QuietSetUp", "QuietNote",
+                "Setting up: Windows asks for permission...", () => QuietBrowsers.Change(true),
+                "Not set up: Windows' permission was not given.");
             Find<Button>("CheckNow").Click += (s, e) => CheckForUpdate();
             Find<Button>("WhatsNewLink").Click += (s, e) => Native.Start(Names.Exe, "--whats-new show");
             Find<Button>("TermsLink").Click += (s, e) => OpenTerms();
@@ -133,17 +127,37 @@ static class SettingsApp
             choice.Checked += (s, e) => save();
         }
 
+        int busy;
+        void InBackground(string buttonName, string noteName, string working, Func<bool> work, string failed)
+        {
+            Find<Button>(buttonName).IsEnabled = false;
+            Find<TextBlock>(noteName).Text = working;
+            busy++;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                bool done = false;
+                try { done = work(); } catch { }
+                w.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    busy--;
+                    Refresh();
+                    if (!done) Find<TextBlock>(noteName).Text = failed;
+                }));
+            });
+        }
+
         void Refresh()
         {
+            if (busy > 0) return;
             bool fast = Browsers.RouterIsDefault();
-            Find<Button>("FastSetUp").Visibility = fast ? Visibility.Collapsed : Visibility.Visible;
+            Find<Button>("FastSetUp").IsEnabled = !fast;
             Find<TextBlock>("FastNote").Text = fast
-                ? "On: switching takes about 0.1 s. Links pass through Switch Browser to your browser; they are never saved or sent."
-                : "Not set up yet, so switching uses Windows Settings and takes a few seconds. Press Set up, then \"Set default\" for Switch Browser.";
+                ? "Set up: switching takes about 0.1 s. Links pass through Switch Browser to your browser; they are never saved or sent."
+                : "Not set up yet, so each switch goes through Windows Settings and takes a few seconds. Press Set up to turn it on.";
             bool quiet = QuietBrowsers.On;
-            Find<Button>("QuietSetUp").Visibility = quiet ? Visibility.Collapsed : Visibility.Visible;
+            Find<Button>("QuietSetUp").IsEnabled = !quiet;
             Find<TextBlock>("QuietNote").Text = quiet
-                ? "Brave, Chrome, Edge and Firefox don't ask; they show \"Managed by your organization\". Part of Switch Browser, removed when you uninstall it."
+                ? "Set up: Brave, Chrome, Edge and Firefox don't ask; they show \"Managed by your organization\". Part of Switch Browser, removed when you uninstall it."
                 : "Not set up yet: Windows asks for admin permission once.";
         }
 
@@ -198,24 +212,50 @@ static class WhatsNew
         {
             var w = Dialogs.Load("whatsnew.xaml");
             Func<string, FrameworkElement> find = name => (FrameworkElement)w.FindName(name);
-            bool fast = Browsers.RouterIsDefault(), quiet = QuietBrowsers.On;
-            if (fast)
-            {
-                find("FastStep").Visibility = Visibility.Collapsed;
-                ((TextBlock)find("FastText")).Text = "Set up: switching takes about 0.1 s, without opening Windows Settings. " +
-                    "Links pass through Switch Browser straight to Brave or Chrome; they are never saved or sent.";
-            }
             var setUp = (Button)find("SetUpButton");
-            if (fast && quiet) { setUp.Content = "Done"; find("LaterButton").Visibility = Visibility.Collapsed; }
+            var later = (Button)find("LaterButton");
+            var step = (TextBlock)find("StepText");
+            // Shows what is set up; when both are, Set up is greyed out and Later becomes Close.
+            Action show = () =>
+            {
+                bool fastOn = Browsers.RouterIsDefault(), quietOn = QuietBrowsers.On;
+                ((TextBlock)find("FastDone")).Visibility = fastOn ? Visibility.Visible : Visibility.Collapsed;
+                ((TextBlock)find("QuietDone")).Visibility = quietOn ? Visibility.Visible : Visibility.Collapsed;
+                if (fastOn && quietOn)
+                {
+                    step.Text = "All set up. You can close this window.";
+                    setUp.IsEnabled = false;
+                    later.Content = "Close";
+                }
+            };
+            show();
             // Seen, whichever way it is closed.
             w.Closed += (s, e) => Settings.Set("seen", Names.Version);
-            ((Button)find("LaterButton")).Click += (s, e) => w.Close();
+            later.Click += (s, e) => w.Close();
             setUp.Click += (s, e) =>
             {
                 setUp.IsEnabled = false;
-                if (!quiet) QuietBrowsers.Change(true);
-                if (!fast) Registration.SetUp();
-                w.Close();
+                later.IsEnabled = false;
+                step.Text = "Setting up: Windows asks for permission once, then a notification shows when fast switching is on...";
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    bool quietOk = true, fastOk = true;
+                    try { if (!QuietBrowsers.On) quietOk = QuietBrowsers.Change(true); } catch { quietOk = false; }
+                    try { if (!Browsers.RouterIsDefault()) fastOk = Registration.SetUp(); } catch { fastOk = false; }
+                    w.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        later.IsEnabled = true;
+                        later.Content = "Close";
+                        show();
+                        if (!(quietOk && fastOk))
+                        {
+                            setUp.IsEnabled = true;
+                            step.Text = !fastOk
+                                ? "Fast switching is not set up yet: press \"Set default\" for Switch Browser in the Settings page that opened, or press Set up again."
+                                : "Browsers will keep asking: Windows' permission was not given. Press Set up to try again.";
+                        }
+                    }));
+                });
             };
             return w;
         });

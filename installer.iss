@@ -102,7 +102,7 @@ Type: filesandordirs; Name: "{localappdata}\AutomaticBrowserSwitcher"
 
 [Run]
 #ifndef Preview
-; A new install: Windows Settings opens on Switch Browser's page, to press "Set default".
+; A new install: fast switching is set up ("Set default" is pressed unseen in Windows Settings).
 Filename: "{app}\SwitchBrowser.exe"; Parameters: "--set-up"; Flags: nowait skipifsilent; Check: IsFresh
 
 #endif
@@ -253,8 +253,7 @@ begin
   Top := Line.Top + Line.Height + ScaleY(4);
   Line := AddText(WorksPage, Top, Indent,
     'Switch Browser becomes your default browser and passes each link straight to Brave or Chrome, so switching takes 0.1 s ' +
-    'without opening Windows Settings each time. Links are never saved or sent. After setup, Windows Settings opens once: ' +
-    'press "Set default" for Switch Browser.', False, False);
+    'without opening Windows Settings each time. Links are never saved or sent. Setup makes it your default at the end.', False, False);
   Top := Line.Top + Line.Height + ScaleY(18);
   AddText(WorksPage, Top, 0, #$E946, False, True);
   Line := AddText(WorksPage, Top, Indent, 'Browsers won''t ask to be your default', True, False);
@@ -330,7 +329,7 @@ begin
       WizardForm.FinishedLabel.Caption := 'One last step: right-click the Switch Browser icon on your desktop, choose "Show more options", then "Pin to taskbar".';
     if IsFresh() then
       WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10 +
-        'For fast switching, press "Set default" for Switch Browser in the Windows Settings page that opened.';
+        'Fast switching is being set up: a notification at the top of the screen says when it is on.';
   end;
 end;
 

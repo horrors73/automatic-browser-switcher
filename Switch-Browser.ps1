@@ -7,7 +7,9 @@
 # -SetupArt only draws the pictures for the setup program into the given folder.
 # -CheckUpdate only checks for an update (SwitchBrowser.exe runs it after a fast switch).
 # -Target makes that browser the default (the uninstaller hands the default back with it).
-param([switch]$UpdateIcon, [string]$SetupArt, [switch]$CheckUpdate, [ValidateSet('', 'Brave', 'Google Chrome')][string]$Target = '')
+#   -Target 'Switch Browser' sets up fast switching: Switch Browser itself becomes the default.
+param([switch]$UpdateIcon, [string]$SetupArt, [switch]$CheckUpdate, [ValidateSet('', 'Brave', 'Google Chrome', 'Switch Browser')][string]$Target = '')
+$SettingUp = $Target -eq 'Switch Browser'
 $ErrorActionPreference = 'Stop'
 
 # Ignore a second click while a switch is already running.
@@ -374,10 +376,14 @@ try {
     if ($Target) { $name = $Target }
     elseif ((Get-DefaultProgId) -like 'Brave*') { $name = 'Google Chrome' }
     else { $name = 'Brave' }
-    if ($name -eq 'Brave') { $short = 'Brave'; $progId = 'Brave*' } else { $short = 'Chrome'; $progId = 'Chrome*' }
+    if ($SettingUp) { $short = 'Switch Browser'; $progId = 'AutomaticBrowserSwitcher.Link' }
+    elseif ($name -eq 'Brave') { $short = 'Brave'; $progId = 'Brave*' } else { $short = 'Chrome'; $progId = 'Chrome*' }
+    # Switch Browser is registered for this user only; the browsers for all users.
+    $page = if ($SettingUp) { 'ms-settings:defaultapps?registeredAppUser=AutomaticBrowserSwitcher' }
+            else { 'ms-settings:defaultapps?registeredAppMachine=' + [uri]::EscapeDataString($name) }
 
     # A toggle with the current browser on its knob, which slides over once the switch is done.
-    try {
+    if (-not $SettingUp) { try {
         $folder = "$env:LOCALAPPDATA\AutomaticBrowserSwitcher"
         $icons = @{}
         foreach ($browser in 'Brave', 'Google Chrome') {
@@ -388,8 +394,9 @@ try {
         $other = if ($name -eq 'Brave') { 'Google Chrome' } else { 'Brave' }
         Set-CardToggle $banner $icons[$other] $icons[$name] ($name -ne 'Brave')
     }
-    catch { }
-    Set-Card $banner "Switching to $short" 'A few seconds' busy
+    catch { } }
+    if ($SettingUp) { Set-Card $banner 'Setting up fast switching' 'A few seconds' busy }
+    else { Set-Card $banner "Switching to $short" 'A few seconds' busy }
     [SwitchWin]::Step = 'showing the card'
     Show-Card $banner
     # Settings starts while the capsule is still falling.
@@ -398,7 +405,7 @@ try {
     [SwitchWin]::Step = 'opening Settings'
 
     [SwitchWin]::Hold()
-    Start-Process ('ms-settings:defaultapps?registeredAppMachine=' + [uri]::EscapeDataString($name))
+    Start-Process $page
 
     $clock = [Diagnostics.Stopwatch]::StartNew()
     while ([SwitchWin]::Window -eq [IntPtr]::Zero -and $clock.ElapsedMilliseconds -lt 8000) { Wait-Card $banner 30 }
@@ -406,6 +413,7 @@ try {
     # Searching Settings holds up the card, so the drop finishes unfurling first.
     while ($falling.ElapsedMilliseconds -lt 900) { Wait-Card $banner 30 }
     $byId = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'SystemSettings_DefaultApps_DefaultBrowserWithPinToStartAndTaskbarAction_Button')
+    $anyButton = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
     $window = [System.Windows.Automation.AutomationElement]::FromHandle([SwitchWin]::Window)
 
     # Wait until the button for the wanted browser (not a previously open page) appears.
@@ -415,6 +423,10 @@ try {
     while (-not $button -and $clock.ElapsedMilliseconds -lt 12000) {
         Wait-Card $banner 200
         $found = $window.FindFirst('Descendants', $byId)
+        # An app registered for one user may have a differently named button.
+        if (-not $found -and $SettingUp) {
+            $found = $window.FindAll('Descendants', $anyButton) | Where-Object { $_.Current.AutomationId -like '*DefaultBrowser*Button' } | Select-Object -First 1
+        }
         if ($found -and $found.Current.Name -like "*$name*" -and $found.Current.IsEnabled) { $button = $found }
     }
     if (-not $button) { throw "Could not find the 'Set default' button for $name." }
@@ -430,12 +442,18 @@ try {
     if ((Get-DefaultProgId) -notlike $progId) { throw "Pressed the button, but the default did not change to $name." }
 
     [SwitchWin]::Close()
-    # Fast switching, once set up, starts from the same browser.
-    try { Set-Content "$data\choice.txt" $name -NoNewline } catch { }
-    # A problem with the icon must not turn a successful switch into a failure.
-    try { Update-ShortcutIcons $name } catch { }
-    Move-CardToggle $banner
-    Set-Card $banner "$short is default" "Links open in $short" done
+    if ($SettingUp) {
+        try { Update-ShortcutIcons (Get-SwitchedOn) } catch { }
+        Set-Card $banner 'Fast switching is on' 'Switching now takes 0.1 s' done
+    }
+    else {
+        # Fast switching, once set up, starts from the same browser.
+        try { Set-Content "$data\choice.txt" $name -NoNewline } catch { }
+        # A problem with the icon must not turn a successful switch into a failure.
+        try { Update-ShortcutIcons $name } catch { }
+        Move-CardToggle $banner
+        Set-Card $banner "$short is default" "Links open in $short" done
+    }
     Wait-Card $banner 2000
     Close-Card $banner
 }
@@ -444,7 +462,12 @@ catch {
     $reason = $_.Exception.Message
     try { [SwitchWin]::Close() } catch { }
     # The failure card stays until it is clicked.
-    Set-Card $banner 'Not switched' "$reason Click to close." fail
+    if ($SettingUp) {
+        # Could not press it unseen: Settings opens on the page for the user to press it.
+        try { Start-Process $page } catch { }
+        Set-Card $banner 'Not set up yet' 'Press "Set default" for Switch Browser in Settings. Click to close.' fail
+    }
+    else { Set-Card $banner 'Not switched' "$reason Click to close." fail }
     if (-not $banner.IsVisible) { Show-Card $banner }
     # The failure card may wait as long as the user likes.
     [SwitchWin]::Unwatch()

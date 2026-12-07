@@ -1,13 +1,13 @@
 # Changelog
 
-**Current build: 2.0.0, not released yet** (to come as a pre-release first). **Latest release: 1.8.3** ([latest release](https://github.com/horrors73/automatic-browser-switcher/releases/latest))
+**Current build: 2.0.0** ([latest release](https://github.com/horrors73/automatic-browser-switcher/releases/latest))
 
 ## Branches
 
 | Branch | What is in it | Build | State |
 |---|---|---|---|
-| `main` | The released code | 1.8.3 | Current |
-| `release-2.0` | Fast switching, Light notification, Settings, What's new; browsers stop asking | 2.0.0 | Being tested; pre-release first |
+| `main` | The released code | 2.0.0 | Current |
+| `release-2.0` | Fast switching, Light notification, Settings, What's new; browsers stop asking | 2.0.0 | Released, part of `main` |
 | `settings-window` | The Settings window, opened from the notification | Experiment | Part of `release-2.0` |
 | `light-notification` | The Light notification and its measurements | Experiment | Part of `release-2.0` |
 | `link-router` | Fast switching (the link router) and the browser policies | Experiment | Part of `release-2.0` |
@@ -23,7 +23,7 @@
 - The notification stays 5 s (or 3 or 8), waits while the pointer is over it, and opens Settings when clicked.
 - **Settings**: style, position (top centre or top right), time on screen, update check, terms, privacy, What's new.
 - **Browsers won't ask to be your default**: Brave, Chrome, Edge and Firefox, through their own policies. Admin permission once; removed on uninstall.
-- **What's new** shows once after updating from 1.x, with one Set up button.
+- **What's new** shows once after updating from 1.x. One **Set up** click does both: "Set default" is pressed for Switch Browser unseen (as 1.x does for the browsers), and the browser policies are set. The window then says it is set up and greys out the button; so does Settings.
 - Uninstall hands the default back to the switched-on browser.
 - New terms (fast switching and the policies). The setup asks you to accept them.
 

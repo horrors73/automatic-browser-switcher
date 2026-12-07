@@ -17,7 +17,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.85"/></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.5"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -112,30 +112,38 @@
         <DockPanel>
           <TextBlock Style="{StaticResource Glyph}" Text="&#xE946;"/>
           <StackPanel>
-            <TextBlock Style="{StaticResource Strong}" Text="Fast switching"/>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Strong}" Text="Fast switching"/>
+              <TextBlock x:Name="FastDone" Foreground="#34A853" FontSize="12" Margin="10,1,0,0" Visibility="Collapsed"
+                         FontFamily="Segoe UI Semibold" Text="Set up"/>
+            </StackPanel>
             <TextBlock x:Name="FastText" Style="{StaticResource Note}"
                        Text="Switching now takes 0.1 s, without opening Windows Settings each time. Switch Browser becomes your default browser and passes each link straight to Brave or Chrome; links are never saved or sent."/>
           </StackPanel>
         </DockPanel>
-        <Border x:Name="FastStep" Background="#1E2638" CornerRadius="8" Padding="10,8" Margin="0,10,0,0">
-          <DockPanel>
-            <TextBlock Style="{StaticResource Glyph}" Foreground="#4285F4" Text="&#xE946;"/>
-            <TextBlock Style="{StaticResource Note}" Foreground="#F4F4F6" Margin="0"
-                       Text="One step: press Set up, then &quot;Set default&quot; for Switch Browser in Windows Settings."/>
-          </DockPanel>
-        </Border>
         <Border Style="{StaticResource Rule}"/>
 
         <DockPanel>
           <TextBlock Style="{StaticResource Glyph}" Text="&#xE946;"/>
           <StackPanel>
-            <TextBlock Style="{StaticResource Strong}" Text="Browsers won't ask to be your default"/>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Strong}" Text="Browsers won't ask to be your default"/>
+              <TextBlock x:Name="QuietDone" Foreground="#34A853" FontSize="12" Margin="10,1,0,0" Visibility="Collapsed"
+                         FontFamily="Segoe UI Semibold" Text="Set up"/>
+            </StackPanel>
             <TextBlock Style="{StaticResource Note}"
                        Text="Brave, Chrome, Edge and Firefox stop asking, and show &quot;Managed by your organization&quot;. This is part of Switch Browser and is removed when you uninstall it."/>
           </StackPanel>
         </DockPanel>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,26,0,0">
+        <Border x:Name="FastStep" Background="#1E2638" CornerRadius="8" Padding="10,8" Margin="0,18,0,0">
+          <DockPanel>
+            <TextBlock Style="{StaticResource Glyph}" Foreground="#4285F4" Text="&#xE946;"/>
+            <TextBlock x:Name="StepText" Style="{StaticResource Note}" Foreground="#F4F4F6" Margin="0"
+                       Text="One click: press Set up. Windows asks for admin permission once; the rest takes a few seconds."/>
+          </DockPanel>
+        </Border>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
           <Button x:Name="LaterButton" Style="{StaticResource Pill}" Content="Later" Margin="0,0,10,0"/>
           <Button x:Name="SetUpButton" Style="{StaticResource Pill}" Background="#4285F4" Content="Set up"/>
         </StackPanel>
