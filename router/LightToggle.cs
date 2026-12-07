@@ -42,7 +42,7 @@ static class LightToggle
             string to = preview ? (from ?? "Brave") : Browsers.Other(from);
             if (!preview) { Browsers.Choose(to); Trace.Mark("switched"); }
             var card = new LightCard("Links open in " + Browsers.Short(to), "No Settings needed", Shortcuts.Icon(to), false);
-            var result = card.Run(5000);
+            var result = card.Run(Settings.ShowMs);
             if (result == LightCard.Result.Gear) Trace.Mark("gear");   // the Settings window comes later
             if (!preview) Shortcuts.Update(to);
             Trace.Mark("done");
@@ -93,7 +93,6 @@ class LightCard
     [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
     [DllImport("user32.dll")] static extern bool SystemParametersInfoW(uint action, uint param, ref RECT r, uint ini);
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
-    [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] static extern IntPtr LoadCursorW(IntPtr inst, IntPtr id);
     [DllImport("user32.dll")] static extern IntPtr SetCursor(IntPtr c);
     [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
@@ -188,9 +187,14 @@ class LightCard
         return area.Contains(p.X - home.X, p.Y - home.Y);
     }
 
-    void Place(int dx, byte alpha, bool lit)
+    bool atRight;
+    int slide;
+    // How far from home: from the right at the top right, from above at the top centre.
+    int Offset(double share) { return (int)(slide * share); }
+
+    void Place(int offset, byte alpha, bool lit)
     {
-        var at = new POINT { X = home.X + dx, Y = home.Y };
+        var at = atRight ? new POINT { X = home.X + offset, Y = home.Y } : new POINT { X = home.X, Y = home.Y - offset };
         var size = new SIZE { W = width, H = height };
         var from = new POINT();
         var blend = new BLEND { Op = 0, Flags = 0, Alpha = alpha, Format = 1 };
@@ -212,15 +216,16 @@ class LightCard
         RegisterClassExW(ref cls);
         var area = new RECT();
         SystemParametersInfoW(0x30, 0, ref area, 0);                   // work area: above the taskbar
-        // Just below a maximised window's title bar, so its minimise, maximise and close buttons stay
-        // clear. The capsule is drawn (Pad - 4) below the window's top edge (room for the shadow).
-        int titleBar = GetSystemMetrics(4) + GetSystemMetrics(33) + GetSystemMetrics(92);   // caption + frame + padding
-        home = new POINT { X = area.R - width - (int)(4 * scale), Y = area.T + titleBar + (int)(6 * scale) - (int)((Pad - 4) * scale) };
+        // Just below a maximised window's title bar (see Placement), at the top centre or top right.
+        // The capsule is drawn (Pad - 4) below the window's top edge (room for the shadow).
+        atRight = Settings.AtRight;
+        int x = atRight ? area.R - width - (int)(4 * scale) : area.L + (area.R - area.L - width) / 2;
+        home = new POINT { X = x, Y = area.T + Placement.TitleBar() + (int)(6 * scale) - (int)((Pad - 4) * scale) };
         window = CreateWindowExW(0x80000 | 0x8 | 0x80 | 0x8000000, cls.Name, "Switch Browser", 0x80000000,
             home.X, home.Y, width, height, IntPtr.Zero, IntPtr.Zero, cls.Instance, IntPtr.Zero);
 
         const int inMs = 200, outMs = 180;
-        int slide = (int)(28 * scale);
+        slide = (int)(28 * scale);
         var clock = Stopwatch.StartNew();
         var gaps = new FrameGaps();
         timeBeginPeriod(1);
@@ -231,7 +236,7 @@ class LightCard
             while (clock.ElapsedMilliseconds < inMs)
             {
                 double t = EaseOut(clock.ElapsedMilliseconds / (double)inMs);
-                Place((int)(slide * (1 - t)), (byte)(255 * t), false);
+                Place(Offset(1 - t), (byte)(255 * t), false);
                 if (first) { ShowWindow(window, 8); Trace.Mark("visible"); first = false; }
                 gaps.Frame();
                 Pump(); Thread.Sleep(15);
@@ -262,7 +267,7 @@ class LightCard
             while (outClock.ElapsedMilliseconds < outMs)
             {
                 double t = outClock.ElapsedMilliseconds / (double)outMs;
-                Place((int)(slide * t * t), (byte)(255 * (1 - t)), false);
+                Place(Offset(t * t), (byte)(255 * (1 - t)), false);
                 gaps.Frame();
                 Pump(); Thread.Sleep(15);
             }

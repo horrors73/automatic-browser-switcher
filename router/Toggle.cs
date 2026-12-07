@@ -56,11 +56,13 @@ static class Toggle
             if (fromIcon != null && toIcon != null) card.SetToggle(fromIcon, toIcon, to != "Brave");
             card.Set("Switching to " + Browsers.Short(to), "Instant", "busy");
             card.Show();
+            var onScreen = Stopwatch.StartNew();
             card.Wait(650);
             card.MoveToggle();
             card.Set("Links open in " + Browsers.Short(to), "No Settings needed", "done");
             Trace.Mark("shown");
-            card.Wait(1400);
+            // On screen for Settings.ShowMs in all, including the 560 ms close.
+            card.Wait(Math.Max(0, Settings.ShowMs - 560 - (int)onScreen.ElapsedMilliseconds));
             card.Close();
             Trace.Mark(card.FrameReport());
             if (!preview) Shortcuts.Update(to);
@@ -83,12 +85,15 @@ class Card
         using (var xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("card.xaml"))
             Window = (Window)XamlReader.Load(xaml);
         Window.Title = "Switch Browser";
+        // Same place as the Light card: below a maximised window's title bar, centre or right.
+        // The capsule sits 8 below the window's top and 16 in from its sides.
+        bool atRight = Settings.AtRight;
         Window.SizeChanged += (s, e) =>
         {
             var area = SystemParameters.WorkArea;
-            Window.Left = area.Left + (area.Width - Window.ActualWidth) / 2;
+            Window.Left = atRight ? area.Right - Window.ActualWidth + 12 : area.Left + (area.Width - Window.ActualWidth) / 2;
         };
-        Window.Top = SystemParameters.WorkArea.Top;
+        Window.Top = SystemParameters.WorkArea.Top + Placement.TitleBar() / Placement.Scale() + 6 - 8;
         // For measuring: when it first appears, and the frames of the first 1.8 s of movement.
         Window.ContentRendered += (s, e) => { Trace.Mark("visible"); shownAt = Stopwatch.StartNew(); };
         CompositionTarget.Rendering += (s, e) =>

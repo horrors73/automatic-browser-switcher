@@ -34,6 +34,48 @@ static class Hive
     public static readonly RegistryKey User = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
 }
 
+// Notification settings, one "name=value" per line in settings.txt. For now set by
+// router\Set-NotifySettings.ps1; later by the Settings window.
+static class Settings
+{
+    public static readonly string Where = Path.Combine(Names.Data, "settings.txt");
+    static string Get(string name, string fallback)
+    {
+        try
+        {
+            foreach (string line in File.ReadAllLines(Where))
+            {
+                int eq = line.IndexOf('=');
+                if (eq > 0 && line.Substring(0, eq).Trim().Equals(name, StringComparison.OrdinalIgnoreCase))
+                    return line.Substring(eq + 1).Trim().ToLowerInvariant();
+            }
+        }
+        catch { }
+        return fallback;
+    }
+    public static bool Light { get { return Get("style", "light") == "light"; } }
+    public static bool AtRight { get { return Get("position", "center") == "right"; } }
+    public const int ShowMs = 5000;
+}
+
+// Where notifications go: just below a maximised window's title bar, so its minimise,
+// maximise and close buttons are never covered.
+static class Placement
+{
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("gdi32.dll")] static extern int GetDeviceCaps(IntPtr dc, int index);
+    // In screen pixels: caption + frame + padding.
+    public static int TitleBar() { return GetSystemMetrics(4) + GetSystemMetrics(33) + GetSystemMetrics(92); }
+    // Screen pixels per 1/96 inch.
+    public static double Scale()
+    {
+        IntPtr screen = GetDC(IntPtr.Zero);
+        try { return GetDeviceCaps(screen, 90) / 96.0; } finally { ReleaseDC(IntPtr.Zero, screen); }
+    }
+}
+
 static class Native
 {
     [DllImport("shell32.dll")] public static extern void SHChangeNotify(int id, uint flags, IntPtr a, IntPtr b);
@@ -296,7 +338,7 @@ static class Program
             {
                 case "--single-argument": Trace.Mark("link"); return Links.Open(After(first));
                 case "": return Links.OpenBrowser();
-                case "--toggle": return Toggle.Run(false);
+                case "--toggle": return Settings.Light ? LightToggle.Run(false) : Toggle.Run(false);
                 case "--toggle-light": return LightToggle.Run(false);
                 // Show a notification without switching, for measuring.
                 case "--preview-rich": return Toggle.Run(true);
