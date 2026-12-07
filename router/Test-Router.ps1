@@ -143,10 +143,10 @@ try {
         $null = $p.Handle; $peak = 0
         while (-not $p.HasExited -and $c.Elapsed.TotalSeconds -lt 20) { try { $p.Refresh(); $peak = [math]::Max($peak, $p.WorkingSet64) } catch {}; Start-Sleep -Milliseconds 20 }
         Remove-Item Env:\ROUTER_TRACE
-        $at = @{}; foreach ($line in Get-Content $trace -ErrorAction SilentlyContinue) { $n, $v = $line -split ' '; $at[$n] = ([long]$v - $begin) / 1e7 }
+        $at = @{}; foreach ($line in Get-Content $trace -ErrorAction SilentlyContinue) { $parts = $line -split ' '; $at[$parts[0]] = ([long]$parts[-1] - $begin) / 1e7 }
         $now = Get-Content $choice
         $label = if ($i -eq 1) { '  (first switch of this run)' } else { '' }
-        "switch {0}: {1} -> {2}  switched after {3:n2} s, capsule closed {4:n2} s, ended {5:n2} s, peak memory {6:n0} MB, exit {7}{8}" -f $i, $expected, $now, $at.switched, $at.done, $c.Elapsed.TotalSeconds, ($peak / 1MB), $p.ExitCode, $label
+        "switch {0}: {1} -> {2}  switched after {3:n2} s, notification closed {4:n2} s, ended {5:n2} s, peak memory {6:n0} MB, exit {7}{8}" -f $i, $expected, $now, $at.switched, $at.done, $c.Elapsed.TotalSeconds, ($peak / 1MB), $p.ExitCode, $label
         if ($now -eq $expected) { throw 'the switch did not change the choice; stopping' }
         Start-Sleep 1
     }
