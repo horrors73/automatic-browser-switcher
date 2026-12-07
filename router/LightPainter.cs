@@ -70,12 +70,13 @@ static class LightPainter
                 }
                 if (!fail)
                 {
-                    textRight = card.Right - 44;
-                    var spot = new RectangleF(card.Right - 40, card.Y + 9, 30, 30);
-                    if (gearLit) using (var lit = new SolidBrush(Hex(0x40FFFFFF))) g.FillEllipse(lit, spot);
+                    textRight = card.Right - 46;
+                    // A soft round button, so the gear reads as something to click; brighter under the pointer.
+                    var spot = new RectangleF(card.Right - 42, card.Y + 7, 34, 34);
+                    using (var face = new SolidBrush(Hex(gearLit ? 0x5CFFFFFFu : 0x2EFFFFFFu))) g.FillEllipse(face, spot);
                     string glyphFont = HasFont("Segoe Fluent Icons") ? "Segoe Fluent Icons" : "Segoe MDL2 Assets";
-                    using (var font = new Font(glyphFont, 14f, GraphicsUnit.Pixel))
-                    using (var brush = new SolidBrush(Hex(0xFFE6E6EA)))
+                    using (var font = new Font(glyphFont, 18f, GraphicsUnit.Pixel))
+                    using (var brush = new SolidBrush(Hex(0xFFFFFFFF)))
                     using (var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                         g.DrawString("\uE713", font, brush, spot, centre);
                 }

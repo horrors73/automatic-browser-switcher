@@ -93,6 +93,7 @@ class LightCard
     [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
     [DllImport("user32.dll")] static extern bool SystemParametersInfoW(uint action, uint param, ref RECT r, uint ini);
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] static extern IntPtr LoadCursorW(IntPtr inst, IntPtr id);
     [DllImport("user32.dll")] static extern IntPtr SetCursor(IntPtr c);
     [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
@@ -107,7 +108,7 @@ class LightCard
 
     public const int CardW = 280, CardH = 48, Pad = 14;    // in 1/96 inch, like WPF
     // Change this when the drawing changes, so saved pictures are drawn again.
-    const string Look = "light-1";
+    const string Look = "light-2";
     readonly float scale;
     readonly int width, height;
     readonly IntPtr memDc, normal, hover;                   // the two pictures (gear plain / lit)
@@ -127,7 +128,7 @@ class LightCard
         ReleaseDC(IntPtr.Zero, screen);
         width = (int)Math.Ceiling((CardW + 2 * Pad) * scale);
         height = (int)Math.Ceiling((CardH + 2 * Pad) * scale);
-        gear = fail ? new Box() : new Box((int)((Pad + CardW - 40) * scale), (int)((Pad - 4 + 9) * scale), (int)(30 * scale), (int)(30 * scale));
+        gear = fail ? new Box() : new Box((int)((Pad + CardW - 42) * scale), (int)((Pad - 4 + 7) * scale), (int)(34 * scale), (int)(34 * scale));
         normal = Picture(title, detail, iconFile, fail, false);
         hover = fail ? normal : Picture(title, detail, iconFile, fail, true);
         proc = Handle;
@@ -211,7 +212,10 @@ class LightCard
         RegisterClassExW(ref cls);
         var area = new RECT();
         SystemParametersInfoW(0x30, 0, ref area, 0);                   // work area: above the taskbar
-        home = new POINT { X = area.R - width - (int)(4 * scale), Y = area.T + (int)(4 * scale) };
+        // Just below a maximised window's title bar, so its minimise, maximise and close buttons stay
+        // clear. The capsule is drawn (Pad - 4) below the window's top edge (room for the shadow).
+        int titleBar = GetSystemMetrics(4) + GetSystemMetrics(33) + GetSystemMetrics(92);   // caption + frame + padding
+        home = new POINT { X = area.R - width - (int)(4 * scale), Y = area.T + titleBar + (int)(6 * scale) - (int)((Pad - 4) * scale) };
         window = CreateWindowExW(0x80000 | 0x8 | 0x80 | 0x8000000, cls.Name, "Switch Browser", 0x80000000,
             home.X, home.Y, width, height, IntPtr.Zero, IntPtr.Zero, cls.Instance, IntPtr.Zero);
 

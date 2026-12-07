@@ -57,6 +57,5 @@ Look at 1366x768: the text fits with room to spare and the icon is clear. The ge
 
 ## Open points
 
-- The card sits over the browser's minimise, maximise and close buttons for its 5 s. That's the price of the top right.
 - Screen readers don't read the Light card yet.
-- The gear is small and faint on SPIDER's screen: make it larger and brighter before the previews.
+- Fixed (look light-2): the gear is larger (18 px), white, on a soft round button that brightens under the pointer; the card now sits just below a maximised window's title bar (measured from Windows' own title-bar size), so minimise, maximise and close stay clear. Main PC after the change: visible 62 ms, own 11 MB, worst gap 16.8 ms, clicks ok.
