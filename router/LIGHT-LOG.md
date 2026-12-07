@@ -59,3 +59,5 @@ Look at 1366x768: the text fits with room to spare and the icon is clear. The ge
 
 - Screen readers don't read the Light card yet.
 - Fixed (look light-2): the gear is larger (18 px), white, on a soft round button that brightens under the pointer; the card now sits just below a maximised window's title bar (measured from Windows' own title-bar size), so minimise, maximise and close stay clear. Main PC after the change: visible 62 ms, own 11 MB, worst gap 16.8 ms, clicks ok.
+
+- SPIDER after the fixes (326c50b): minimise, maximise and close all clear; gear easy to see; the card now covers the right end of the toolbar (end of the address bar, toolbar and menu buttons) for the 5 s. Light visible 114 ms (cold 213 ms), own 11 MB, worst gap 19 ms; Rich 430 ms, own 46 MB, worst gap 64 ms. Clicks ok.
