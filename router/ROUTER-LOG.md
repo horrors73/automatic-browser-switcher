@@ -97,6 +97,7 @@ Round 3b on SPIDER (17fe6c1), with the user at the PC:
 | Links and switches, 2 rounds plus 5 at once | All in the right browser; links 441 to 491 ms; switches saved after 0.29 to 0.67 s |
 | Uninstall, admin prompt declined (twice) | Policies left in place, safely; but the router had already been unregistered while its files and shortcut stayed. **Fixed:** uninstall now undoes the policies first, so a refusal removes nothing else |
 | Uninstall, approved | Policy folders exactly as before the test (Google, BraveSoftware and Mozilla removed again); router gone; Brave default |
+| Full rerun on the final scripts (4259b42) | Install with prompt approved, policy pages OK, links 482 to 491 ms, switches saved after 0.26 to 0.30 s, removal back to the exact starting state |
 | Install, admin prompt declined (4259b42) | Clear message, exit 1; nothing built, installed or registered; policies and default (Brave) unchanged |
 
 ### Soak on the main PC
