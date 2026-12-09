@@ -24,6 +24,11 @@ PRIVACY
 - It does not read your browsing history, bookmarks, passwords or cookies.
 - It reads which browser is the default, the two browsers' icons and its own
   shortcuts.
+- For the taskbar icon effect, it finds where its own pin is on the taskbar
+  (through Windows' accessibility interface) and copies the taskbar's colours
+  just beside the pin, to cover the old icon for half a second. This stays in
+  memory: nothing of your screen is saved or sent. Choose None in Settings to
+  turn the effect off.
 - On this PC it keeps its icons, which browser is switched on, the notification
   settings, a list of the browser policies it added and, if a switch ever got
   stuck, a short note saying at which step.

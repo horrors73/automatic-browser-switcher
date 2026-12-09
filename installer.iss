@@ -13,7 +13,7 @@
   #define ReleaseLabel AppVer + " " + ReleaseName
 #endif
 ; Raise this when setup\TERMS.txt changes, so that people are shown the new text.
-#define TermsVersion "3"
+#define TermsVersion "4"
 ; /DPreview builds a setup for looking at the pages: it installs into its own folder and
 ; touches no shortcuts, pins, registry entries or settings. Never publish such a build.
 
