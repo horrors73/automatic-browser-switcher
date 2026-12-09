@@ -2,7 +2,7 @@
 ; Output: dist\AutomaticBrowserSwitcher-Setup.exe
 
 #ifndef AppVer
-  #define AppVer "2.0.2"
+  #define AppVer "2.0.3"
 #endif
 ; The name of this release, shown in the setup file's properties. Set it with AppVer;
 ; leave it empty for a release without a name.

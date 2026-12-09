@@ -92,14 +92,15 @@ static class PinEffect
         }
     }
 
+    // Keeps the spot, with the picture Play took there, only if the real pin was found there.
     public static void Remember(Rectangle pin, string shownIcon)
     {
         try
         {
-            Thread.Sleep(60);                               // the effect's window is gone from the screen
+            if (!LandedOnPin || LastLook == null) { try { File.Delete(LookFile(shownIcon)); } catch (Exception) { } return; }
             Rectangle square;
             IconSide(pin, out square);
-            byte[] pixels = Copy(square);
+            byte[] pixels = LastLook;
             Directory.CreateDirectory(Names.Data);
             using (var file = new BinaryWriter(File.Create(LookFile(shownIcon))))
             {
@@ -138,6 +139,23 @@ static class PinEffect
             }
         }
         catch (Exception) { return Rectangle.Empty; }
+    }
+
+    // The icon file's picture of exactly `size` pixels if it has one, otherwise the nearest larger.
+    static Bitmap ExactPicture(string file, int size)
+    {
+        byte[] data = File.ReadAllBytes(file);
+        int count = BitConverter.ToUInt16(data, 4), best = -1, bestSize = int.MaxValue;
+        for (int i = 0; i < count; i++)
+        {
+            int s = data[6 + 16 * i] == 0 ? 256 : data[6 + 16 * i];
+            if (s >= size && s < bestSize) { best = i; bestSize = s; }
+        }
+        if (best < 0) return IconPicture(file, size);
+        int entry = 6 + 16 * best;
+        using (var stream = new MemoryStream(data, BitConverter.ToInt32(data, entry + 12), BitConverter.ToInt32(data, entry + 8)))
+        using (var image = Image.FromStream(stream))
+            return new Bitmap(image);
     }
 
     // The icon's picture at about `size` pixels (icons are PNG pictures, one for each size).
@@ -277,14 +295,16 @@ static class PinEffect
                 Thread.Sleep(24);
             }
             Trace.Mark("effect-landed");
-            // Fade the cover away to show the real pin, which now has the new icon.
-            var fadeClock = Stopwatch.StartNew();
-            while (fadeClock.ElapsedMilliseconds < 100)
-            {
-                double f = 1 - fadeClock.ElapsedMilliseconds / 100.0;
-                frame(f, g => put(g, newPicture, 0, 1, 0, 1));
-                Thread.Sleep(24);
-            }
+            // Hide the cover (the real pin underneath now looks the same) and check the real pin
+            // is really there with the new icon. If the taskbar shifted meanwhile (a window
+            // opened or closed), it is not: the effect is gone at once, and the spot is not kept.
+            frame(0, g => { });
+            Thread.Sleep(40);
+            Rectangle square;
+            IconSide(pin, out square);
+            LastLook = Copy(square);
+            LandedOnPin = Matches(LastLook, toIcon, square.Width);
+            Trace.Mark(LandedOnPin ? "pin-checked" : "pin-moved");
         }
         finally
         {
@@ -294,6 +314,37 @@ static class PinEffect
             DeleteObject(dib);
             DeleteDC(memDc);
             canvas.Dispose(); oldPicture.Dispose(); newPicture.Dispose(); patch.Dispose();
+        }
+    }
+
+    // Set by Play: whether the real pin showed the new icon at the spot afterwards, and that spot's picture.
+    public static bool LandedOnPin;
+    static byte[] LastLook;
+
+    // Whether a copy of the screen shows this icon: compared on the icon's solid pixels only.
+    // The taskbar shows the icon file's own picture of that size, so that one is compared.
+    static bool Matches(byte[] screen, string iconFile, int side)
+    {
+        using (var exact = ExactPicture(iconFile, side))
+        using (var icon = new Bitmap(side, side, PixelFormat.Format32bppArgb))
+        {
+            using (var g = Graphics.FromImage(icon))
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.DrawImage(exact, 0, 0, side, side);
+            }
+            int solid = 0, alike = 0;
+            for (int y = 0; y < side; y++)
+                for (int x = 0; x < side; x++)
+                {
+                    Color c = icon.GetPixel(x, y);
+                    if (c.A < 250) continue;
+                    int i = (y * side + x) * 4;
+                    solid++;
+                    if (Math.Abs(screen[i + 2] - c.R) + Math.Abs(screen[i + 1] - c.G) + Math.Abs(screen[i] - c.B) <= 90) alike++;
+                }
+            return solid > 0 && alike >= solid * 3 / 4;
         }
     }
 

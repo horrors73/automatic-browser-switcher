@@ -20,6 +20,7 @@
 | `link-router` | Fast switching (the link router) and the browser policies | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
 | `check-every-switch` | Update check after every successful switch | 1.8.3 | ![](https://img.shields.io/badge/released-4285F4) |
 | `faster-switch` | Settings starts during the drop; icons redrawn only when needed | 1.8.2 | ![](https://img.shields.io/badge/released-4285F4) |
+| `pin-check` | Checks the real pin after each drop; a wrong spot is never kept | 2.0.3 | ![](https://img.shields.io/badge/not%20released-FBBC05) |
 | `pin-memory` | Remembers the pin's spot (checked on screen each time); drop at 40 frames a second | 2.0.2 | ![](https://img.shields.io/badge/released-4285F4) |
 | `icon-on-click` | Taskbar icon changes within a second of the click, with a drop effect (wobble, pop or none in Settings) | 2.0.1 | ![](https://img.shields.io/badge/released-4285F4) |
 | `readme-theme` | Browser-themed README and CHANGELOG, story and disclaimer | Docs | ![](https://img.shields.io/badge/merged-4285F4) |
@@ -29,7 +30,10 @@
 
 ## Versions
 
-### 2.0.2 ![latest](https://img.shields.io/badge/latest-34A853)
+### 2.0.3 (not released yet)
+- Fixed: if the taskbar shifted during a switch (a window opening or closing moves every icon by half a button), the drop could end beside the pin, showing two lions, and that wrong spot was kept. Now, after each drop, the app checks the real pin shows the new icon at that spot; if not, the effect is removed at once and the spot is looked up again next time.
+
+### 2.0.2
 - Lighter taskbar icon effect: the pin's spot is remembered, so most switches skip the accessibility lookup (Light with the drop: 26 MB instead of 34 MB; Rich: 64 MB instead of 70 MB). Before each drop, a quick look at the screen checks the pin's icon is still there; if it moved, or there are two Switch Browser pins, it is looked up again.
 - The drop is drawn at about 40 frames a second instead of 70: less work, looks the same at 24 pixels.
 - The icon is done about 0.1 s sooner (0.76 to 0.89 s after the click).

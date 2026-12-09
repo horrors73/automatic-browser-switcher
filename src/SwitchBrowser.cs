@@ -17,7 +17,7 @@ using Microsoft.Win32;
 static class Names
 {
     // Must match AppVer in installer.iss (build.ps1 checks).
-    public const string Version = "2.0.2";
+    public const string Version = "2.0.3";
     public const string AppKey = "AutomaticBrowserSwitcher";
     public const string ProgId = "AutomaticBrowserSwitcher.Link";
     public const string Title = "Switch Browser";
