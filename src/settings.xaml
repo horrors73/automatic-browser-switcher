@@ -4,6 +4,28 @@
         AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" UseLayoutRounding="True">
   <Window.Resources>
+    <!-- A thin dark scroll bar, shown only when the window is shorter than the settings. -->
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="6"/>
+      <Setter Property="MinWidth" Value="6"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.Thumb>
+                <Thumb>
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Border CornerRadius="3" Background="#4A5570"/>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <!-- One option of a row of choices. The chosen one is blue. -->
     <Style x:Key="Choice" TargetType="RadioButton">
       <Setter Property="Foreground" Value="#F4F4F6"/>
@@ -116,9 +138,10 @@
       </LinearGradientBrush>
     </Border.Background>
     <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.4"/></Border.Effect>
-    <StackPanel>
+    <!-- On a screen too short for the window, the settings below the title bar scroll. -->
+    <DockPanel>
       <!-- The four colours along the top, as on the notification's rim. -->
-      <Border Height="3" Margin="12,0">
+      <Border Height="3" Margin="12,0" DockPanel.Dock="Top">
         <Border.Background>
           <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
             <GradientStop Color="#EA4335" Offset="0"/>
@@ -129,7 +152,7 @@
         </Border.Background>
       </Border>
       <!-- Title bar: drag to move. -->
-      <Grid x:Name="TitleBar" Background="Transparent" Margin="18,12,12,0">
+      <Grid x:Name="TitleBar" Background="Transparent" Margin="18,12,12,0" DockPanel.Dock="Top">
         <StackPanel Orientation="Horizontal">
           <Image x:Name="Logo" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"/>
           <TextBlock Text="Switch Browser settings" Foreground="#F4F4F6" FontFamily="Segoe UI Semibold" FontSize="15"
@@ -139,7 +162,8 @@
                 Content="Close" ToolTip="Close"/>
       </Grid>
 
-      <StackPanel Margin="20,4,20,18">
+      <ScrollViewer x:Name="Body" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,4,0">
+      <StackPanel Margin="20,4,16,18">
         <TextBlock Text="NOTIFICATION" Style="{StaticResource Section}"/>
         <TextBlock Text="Style" Style="{StaticResource Label}"/>
         <TextBlock x:Name="StyleNote" Style="{StaticResource Note}" Text="Light is the quickest. Auto: Rich, or Light when Windows animations are off or battery saver is on"/>
@@ -231,6 +255,7 @@
         </StackPanel>
         <TextBlock Style="{StaticResource Note}" Margin="0,16,0,0" Text="Changes apply at once."/>
       </StackPanel>
-    </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
   </Border>
 </Window>

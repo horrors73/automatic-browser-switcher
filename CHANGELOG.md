@@ -31,6 +31,7 @@
 ### 2.0.1 (not released yet)
 - The taskbar icon changes within a second of the click (0.9 s measured), instead of after the notification has gone. The switch itself was already done at once.
 - **Taskbar icon effect**: the new browser's icon drops onto the pin and bounces. Wobble, Pop or None in Settings, with a button to try it.
+- Settings fits smaller screens: on a screen too short for it (such as 1366x768, or 1080p at 150%), the settings below the title bar scroll.
 - Fixed: a second icon change in one run could fail silently.
 
 ### 2.0.0 ![latest](https://img.shields.io/badge/latest-34A853)

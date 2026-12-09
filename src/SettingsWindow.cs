@@ -71,7 +71,17 @@ static class SettingsApp
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static int Run()
     {
-        return Dialogs.RunAlone("Settings", () => { var w = Dialogs.Load("settings.xaml"); new SettingsView(w); return w; });
+        return Dialogs.RunAlone("Settings", () =>
+        {
+            var w = Dialogs.Load("settings.xaml");
+            // Never taller than the screen above the taskbar; the settings scroll instead.
+            // (SB_TEST_MAXHEIGHT tries a short screen, for the tests.)
+            double most = SystemParameters.WorkArea.Height, test;
+            if (double.TryParse(Environment.GetEnvironmentVariable("SB_TEST_MAXHEIGHT"), out test)) most = Math.Min(most, test);
+            w.MaxHeight = most;
+            new SettingsView(w);
+            return w;
+        });
     }
 
     class SettingsView
