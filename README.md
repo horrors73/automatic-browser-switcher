@@ -70,6 +70,7 @@ With fast switching (from 2.0) the switch takes about 0.1 s. A notification at t
 | Style | **Light** (the default: quickest, smallest), **Rich** (the glass capsule with the sliding toggle), or **Auto** (Light when Windows animations are off or battery saver is on) |
 | Position | Top centre, or top right below a maximised window's buttons |
 | Stays on screen | 3, 5 or 8 seconds |
+| Taskbar icon effect | **Drop** (the default: the new icon falls onto the pin and bounces), **Wobble**, **Pop** or **None** |
 
 Settings is also in the Start menu as **Switch Browser Settings**.
 
@@ -84,7 +85,7 @@ The icon shows which browser is your default:
 | A lion shield in red, green and yellow, with a black-lined face | Brave |
 | A red, yellow and green ring with an orange lion in the middle | Google Chrome |
 
-It is drawn on your PC from the icons of your installed browsers (the setup program does the same for its pictures). The only Brave or Google artwork in this project is the setup file's own icon (`setup\app.ico`): the Brave lion in Chrome's colours, a modified version of their logos. The icon changes when you use Switch Browser. If you change the default in Windows Settings instead, it catches up the next time you click the button.
+It is drawn on your PC from the icons of your installed browsers (the setup program does the same for its pictures). The only Brave or Google artwork in this project is the setup file's own icon (`setup\app.ico`): the Brave lion in Chrome's colours, a modified version of their logos. The icon changes when you use Switch Browser, within a second of the click, with the effect chosen in Settings. Windows cannot animate pinned icons, so the effect is a small see-through window drawn over the pin for about half a second, while Windows redraws the real icon underneath; it is found with Windows' accessibility interface, as screen readers do. With the taskbar hidden, or the pin not on the main taskbar, the icon just changes. If you change the default in Windows Settings instead, it catches up the next time you click the button.
 
 Changes in each version, and what the branches hold: [CHANGELOG.md](CHANGELOG.md).
 

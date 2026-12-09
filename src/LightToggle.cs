@@ -38,12 +38,13 @@ static class LightToggle
             }
 
             string to = preview ? (from ?? "Brave") : Browsers.Other(from);
-            if (!preview) { Browsers.Choose(to); Trace.Mark("switched"); }
+            System.Threading.Thread icons = null;
+            if (!preview) { Browsers.Choose(to); Trace.Mark("switched"); icons = Shortcuts.UpdateSoon(from, to); }
             var card = new LightCard("Switched to " + Browsers.Short(to), "Links now open in " + Browsers.Short(to), Shortcuts.Icon(to), false);
             var result = card.Run(Settings.ShowMs);
             // A click anywhere on it opens Settings.
             if (result != LightCard.Result.Timeout) { Trace.Mark("gear"); OpenSettings(); }
-            if (!preview) Shortcuts.Update(to);
+            if (icons != null) icons.Join(10000);
             Trace.Mark("done");
             return 0;
         }

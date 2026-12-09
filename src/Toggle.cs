@@ -49,7 +49,8 @@ static class Toggle
             // The switch itself.
             if (preview) from = Browsers.Other(from ?? "Google Chrome");
             string to = Browsers.Other(from);
-            if (!preview) { Browsers.Choose(to); Trace.Mark("switched"); }
+            System.Threading.Thread icons = null;
+            if (!preview) { Browsers.Choose(to); Trace.Mark("switched"); icons = Shortcuts.UpdateSoon(from, to); }
 
             string fromIcon = Shortcuts.Icon(from), toIcon = Shortcuts.Icon(to);
             if (fromIcon != null && toIcon != null) card.SetToggle(fromIcon, toIcon, to != "Brave");
@@ -77,7 +78,7 @@ static class Toggle
             card.Close();
             if (card.GearClicked) { Trace.Mark("gear"); LightToggle.OpenSettings(); }
             Trace.Mark(card.FrameReport());
-            if (!preview) Shortcuts.Update(to);
+            if (icons != null) icons.Join(10000);
             Trace.Mark("done");
             return 0;
         }

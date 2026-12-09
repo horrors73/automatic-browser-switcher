@@ -1,0 +1,293 @@
+// A short effect on the taskbar pin when it changes browser. Windows does not animate pinned
+// icons, so a small see-through window is drawn over the pin for about half a second: it covers
+// the old icon with the taskbar's own colour, plays the effect, and fades once Windows has
+// redrawn the real pin underneath. Plain Win32 drawing, like the Light notification.
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows.Automation;
+
+static class PinEffect
+{
+    public static readonly string[] Effects = { "drop", "wobble", "pop" };
+
+    [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] struct SIZE { public int W, H; }
+    [StructLayout(LayoutKind.Sequential, Pack = 1)] struct BLEND { public byte Op, Flags, Alpha, Format; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct BITMAPINFOHEADER { public int Size, Width, Height; public short Planes, BitCount; public int Compression, SizeImage, XPels, YPels, ClrUsed, ClrImportant; }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateWindowExW(uint ex, string cls, string name, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr inst, IntPtr param);
+    [DllImport("user32.dll")] static extern bool DestroyWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dst, ref POINT at, ref SIZE size, IntPtr src, ref POINT from, uint key, ref BLEND blend, uint flags);
+    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc, int x, int y);
+    [DllImport("gdi32.dll")] static extern int GetDeviceCaps(IntPtr dc, int index);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+    [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFOHEADER info, uint usage, out IntPtr bits, IntPtr section, uint offset);
+    [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
+    [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
+
+    // Where the Switch Browser pin is on the taskbar, in screen pixels; empty if not found
+    // (not pinned, taskbar hidden). Windows' accessibility interface, as screen readers use.
+    public static Rectangle FindPin()
+    {
+        try
+        {
+            SetProcessDPIAware();
+            var tray = AutomationElement.RootElement.FindFirst(TreeScope.Children,
+                new PropertyCondition(AutomationElement.ClassNameProperty, "Shell_TrayWnd"));
+            if (tray == null) return Rectangle.Empty;
+            var buttons = tray.FindAll(TreeScope.Descendants,
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+            foreach (AutomationElement button in buttons)
+            {
+                string name = button.Current.Name ?? "";
+                if (!name.StartsWith(Names.Title) || name.StartsWith(Names.Title + " Settings")) continue;
+                var r = button.Current.BoundingRectangle;
+                if (r.IsEmpty || r.Width < 8) continue;
+                return new Rectangle((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
+            }
+        }
+        catch (Exception) { }
+        return Rectangle.Empty;
+    }
+
+    // The icon's picture at about `size` pixels (icons are PNG pictures, one for each size).
+    static Bitmap IconPicture(string file, int size)
+    {
+        byte[] data = File.ReadAllBytes(file);
+        int count = BitConverter.ToUInt16(data, 4), best = -1, bestSize = 0;
+        for (int i = 0; i < count; i++)
+        {
+            int s = data[6 + 16 * i] == 0 ? 256 : data[6 + 16 * i];
+            // The smallest picture at least twice the size, so turning and growing stay sharp.
+            if (best < 0 || (s >= size * 2 && (bestSize < size * 2 || s < bestSize)) || (bestSize < size * 2 && s > bestSize)) { best = i; bestSize = s; }
+        }
+        int entry = 6 + 16 * best;
+        int length = BitConverter.ToInt32(data, entry + 8), offset = BitConverter.ToInt32(data, entry + 12);
+        using (var stream = new MemoryStream(data, offset, length))
+        using (var image = Image.FromStream(stream))
+            return new Bitmap(image);
+    }
+
+    static Color Sample(IntPtr screen, int x, int y)
+    {
+        uint c = GetPixel(screen, x, y);
+        return Color.FromArgb((int)(c & 0xFF), (int)((c >> 8) & 0xFF), (int)((c >> 16) & 0xFF));
+    }
+
+    // Plays `effect` over the pin, from the old icon to the new one. `changePin` is started at
+    // once: it gives the real pin its new icon (Windows takes about 0.3 s to redraw it).
+    public static void Play(string effect, Rectangle pin, string fromIcon, string toIcon, Action changePin)
+    {
+        SetProcessDPIAware();
+        IntPtr screen = GetDC(IntPtr.Zero);
+        float scale = GetDeviceCaps(screen, 88) / 96f;
+        int icon = (int)Math.Round(24 * scale);
+        int cx = pin.X + pin.Width / 2, cy = pin.Y + pin.Height / 2;
+        // A cover for the old icon, made from the taskbar beside it: each row blends from the
+        // colour just left of the icon to the colour just right of it, so it follows the
+        // taskbar's shading and the hover highlight.
+        int patchSide = icon + (int)(6 * scale);
+        var patch = new Bitmap(patchSide, patchSide, PixelFormat.Format32bppPArgb);
+        using (var strip = new Bitmap(patchSide + 4, patchSide, PixelFormat.Format32bppArgb))
+        {
+            using (var g = Graphics.FromImage(strip))
+                g.CopyFromScreen(cx - patchSide / 2 - 2, cy - patchSide / 2, 0, 0, strip.Size);
+            for (int y = 0; y < patchSide; y++)
+            {
+                Color l = strip.GetPixel(0, y), r = strip.GetPixel(patchSide + 3, y);
+                for (int x = 0; x < patchSide; x++)
+                {
+                    double k = (x + 0.5) / patchSide;
+                    patch.SetPixel(x, y, Color.FromArgb((int)(l.R + (r.R - l.R) * k), (int)(l.G + (r.G - l.G) * k), (int)(l.B + (r.B - l.B) * k)));
+                }
+            }
+        }
+        IntPtr memDc = CreateCompatibleDC(screen);
+        ReleaseDC(IntPtr.Zero, screen);
+
+        // Room above the pin for the drop and the wobble's swing.
+        int lift = (int)(icon * 1.8), width = pin.Width, height = pin.Height + lift;
+        var info = new BITMAPINFOHEADER { Size = 40, Width = width, Height = -height, Planes = 1, BitCount = 32 };
+        IntPtr bits;
+        IntPtr dib = CreateDIBSection(memDc, ref info, 0, out bits, IntPtr.Zero, 0);
+        SelectObject(memDc, dib);
+        var at = new POINT { X = pin.X, Y = pin.Y - lift };
+        var size = new SIZE { W = width, H = height };
+        var origin = new POINT();
+        IntPtr window = CreateWindowExW(0x80000 | 0x20 | 0x80 | 0x8 | 0x8000000, "Static", "", 0x80000000,
+            at.X, at.Y, width, height, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+
+        var canvas = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
+        var oldPicture = IconPicture(fromIcon, icon);
+        var newPicture = IconPicture(toIcon, icon);
+        float homeX = width / 2f, homeY = lift + pin.Height / 2f;
+
+        // One picture of the effect: covers the old icon, then draws each icon with its own
+        // offset, size, turn and opacity.
+        Action<double, Action<Graphics>> frame = (fade, draw) =>
+        {
+            using (var g = Graphics.FromImage(canvas))
+            {
+                g.Clear(Color.Transparent);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.DrawImageUnscaled(patch, (int)(homeX - patchSide / 2f), (int)(homeY - patchSide / 2f));
+                draw(g);
+            }
+            var data = canvas.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+            var row = new byte[width * 4];
+            for (int y = 0; y < height; y++)
+            {
+                Marshal.Copy(data.Scan0 + y * data.Stride, row, 0, row.Length);
+                Marshal.Copy(row, 0, bits + y * width * 4, row.Length);
+            }
+            canvas.UnlockBits(data);
+            var blend = new BLEND { Op = 0, Flags = 0, Alpha = (byte)(255 * fade), Format = 1 };
+            UpdateLayeredWindow(window, IntPtr.Zero, ref at, ref size, memDc, ref origin, 0, ref blend, 2);
+        };
+        Action<Graphics, Bitmap, double, double, double, double> put = (g, picture, dy, grow, turn, opacity) =>
+        {
+            if (opacity <= 0.01 || grow <= 0.01) return;
+            var state = g.Save();
+            g.TranslateTransform(homeX, (float)(homeY + dy));
+            g.RotateTransform((float)turn);
+            float side = (float)(icon * grow);
+            using (var look = new ImageAttributes())
+            {
+                look.SetColorMatrix(new ColorMatrix { Matrix33 = (float)Math.Min(1, opacity) });
+                g.DrawImage(picture, new Rectangle((int)Math.Round(-side / 2), (int)Math.Round(-side / 2), (int)Math.Round(side), (int)Math.Round(side)),
+                    0, 0, picture.Width, picture.Height, GraphicsUnit.Pixel, look);
+            }
+            g.Restore(state);
+        };
+
+        int duration = effect == "wobble" ? 560 : effect == "pop" ? 400 : 480;
+        var clock = Stopwatch.StartNew();
+        timeBeginPeriod(1);
+        try
+        {
+            frame(1, g => put(g, oldPicture, 0, 1, 0, 1));
+            ShowWindow(window, 8);
+            Trace.Mark("effect-shown");
+            // The real pin changes underneath while the effect plays.
+            var change = new Thread(() => { try { changePin(); } catch (Exception) { } });
+            change.SetApartmentState(ApartmentState.STA);
+            change.Start();
+            long changed = -1;
+            while (true)
+            {
+                double ms = clock.ElapsedMilliseconds;
+                if (changed < 0 && !change.IsAlive) { changed = (long)ms; Trace.Mark("pin-set"); }
+                double t = Math.Min(1, ms / duration);
+                frame(1, g => Draw(effect, t, icon, g, oldPicture, newPicture, put));
+                // Ends once the effect is over and Windows has had time to redraw the real pin.
+                if (t >= 1 && changed >= 0 && ms >= changed + 150) break;
+                if (ms > 3000) break;
+                Thread.Sleep(14);
+            }
+            Trace.Mark("effect-landed");
+            // Fade the cover away to show the real pin, which now has the new icon.
+            var fadeClock = Stopwatch.StartNew();
+            while (fadeClock.ElapsedMilliseconds < 100)
+            {
+                double f = 1 - fadeClock.ElapsedMilliseconds / 100.0;
+                frame(f, g => put(g, newPicture, 0, 1, 0, 1));
+                Thread.Sleep(14);
+            }
+        }
+        finally
+        {
+            timeEndPeriod(1);
+            DestroyWindow(window);
+            Trace.Mark("effect-gone");
+            DeleteObject(dib);
+            DeleteDC(memDc);
+            canvas.Dispose(); oldPicture.Dispose(); newPicture.Dispose(); patch.Dispose();
+        }
+    }
+
+    // The effects, at time t from 0 to 1.
+    static void Draw(string effect, double t, int icon, Graphics g, Bitmap oldPicture, Bitmap newPicture,
+        Action<Graphics, Bitmap, double, double, double, double> put)
+    {
+        if (effect == "wobble")
+        {
+            // Tilts left and right, dying away; the icon changes at the first swing back.
+            double turn = 16 * Math.Sin(t * Math.PI * 4) * (1 - t);
+            double grow = 1 + 0.12 * Math.Sin(Math.PI * Math.Min(1, t * 1.6));
+            double mix = Clamp((t - 0.22) / 0.16);
+            put(g, oldPicture, 0, grow, turn, 1 - mix);
+            put(g, newPicture, 0, grow, turn, mix);
+        }
+        else if (effect == "pop")
+        {
+            // The old icon shrinks away; the new one springs up, a little too big, then settles.
+            double a = Clamp(t / 0.38), b = Clamp((t - 0.3) / 0.7);
+            put(g, oldPicture, 0, 1 - 0.6 * a * a, 0, 1 - a);
+            put(g, newPicture, 0, 0.4 + 0.6 * BackOut(b), 0, Clamp(b * 3));
+        }
+        else
+        {
+            // drop: the old icon sinks and fades; the new one falls in from above and bounces.
+            double a = Clamp(t / 0.3), b = Clamp((t - 0.12) / 0.88);
+            put(g, oldPicture, icon * 0.5 * a * a, 1 - 0.3 * a, 0, 1 - a);
+            double fall = icon * 1.7 * (1 - BounceOut(b));
+            put(g, newPicture, -fall, 1, 0, Clamp(b * 4));
+        }
+    }
+
+    static double Clamp(double v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+    static double BackOut(double t) { const double s = 2.2; t -= 1; return t * t * ((s + 1) * t + s) + 1; }
+
+    static double BounceOut(double t)
+    {
+        if (t < 1 / 2.75) return 7.5625 * t * t;
+        if (t < 2 / 2.75) { t -= 1.5 / 2.75; return 7.5625 * t * t + 0.75; }
+        if (t < 2.5 / 2.75) { t -= 2.25 / 2.75; return 7.5625 * t * t + 0.9375; }
+        t -= 2.625 / 2.75; return 7.5625 * t * t + 0.984375;
+    }
+
+    static GraphicsPath Rounded(float x, float y, float w, float h, float r)
+    {
+        var path = new GraphicsPath();
+        float d = r * 2;
+        path.AddArc(x, y, d, d, 180, 90);
+        path.AddArc(x + w - d, y, d, d, 270, 90);
+        path.AddArc(x + w - d, y + h - d, d, d, 0, 90);
+        path.AddArc(x, y + h - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+
+    // --preview-pin [drop|wobble|pop]: plays the effect (the chosen one if none is named) as the
+    // pin changes to the other browser's icon, then back to this one. Nothing is switched.
+    public static int Preview(string effect)
+    {
+        if (effect == null) effect = Settings.PinEffect;
+        if (effect == "none") return 0;
+        string from = Browsers.Chosen() ?? "Brave", to = Browsers.Other(from);
+        string fromIcon = Shortcuts.Icon(from), toIcon = Shortcuts.Icon(to);
+        Rectangle pin = FindPin();
+        if (pin.IsEmpty || fromIcon == null || toIcon == null) return 1;
+        Play(effect, pin, fromIcon, toIcon, () => Shortcuts.SetIcon(Shortcuts.Links(true), toIcon));
+        Thread.Sleep(1500);
+        Play(effect, pin, toIcon, fromIcon, () => Shortcuts.SetIcon(Shortcuts.Links(true), fromIcon));
+        return 0;
+    }
+}

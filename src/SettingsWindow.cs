@@ -91,6 +91,11 @@ static class SettingsApp
             Pick("Stay3", Settings.ShowMs == 3000, () => Settings.Set("seconds", "3"));
             Pick("Stay5", Settings.ShowMs == 5000, () => Settings.Set("seconds", "5"));
             Pick("Stay8", Settings.ShowMs == 8000, () => Settings.Set("seconds", "8"));
+            Pick("PinDrop", Settings.PinEffect == "drop", () => Settings.Set("pin", "drop"));
+            Pick("PinWobble", Settings.PinEffect == "wobble", () => Settings.Set("pin", "wobble"));
+            Pick("PinPop", Settings.PinEffect == "pop", () => Settings.Set("pin", "pop"));
+            Pick("PinNone", Settings.PinEffect == "none", () => Settings.Set("pin", "none"));
+            Find<Button>("TryPin").Click += (s, e) => Native.Start(Names.Exe, "--preview-pin");
             Find<Button>("TryButton").Click += (s, e) =>
                 Native.Start(Names.Exe, Settings.Light ? "--preview-light" : "--preview-rich");
 

@@ -103,7 +103,8 @@ try {
     Check "What's new buttons" $buttonsRight "all set up: $allSet; Set up enabled: $($setUp.Current.IsEnabled); other: $($other.Current.Name)"
     $other.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $closed = $w.WaitForExit(5000)
-    $seen = (Get-Content $settingsFile -ErrorAction SilentlyContinue) -contains 'seen=2.0.0'
+    $builtVersion = [regex]::Match((Get-Content "$PSScriptRoot\..\src\SwitchBrowser.cs" -Raw), 'Version = "([\d.]+)"').Groups[1].Value
+    $seen = (Get-Content $settingsFile -ErrorAction SilentlyContinue) -contains ('seen=' + $builtVersion)
     Check "What's new: Later closes and marks seen" ($closed -and $seen) "closed: $closed, seen: $seen"
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $again = Start-Process $Exe '--whats-new' -PassThru

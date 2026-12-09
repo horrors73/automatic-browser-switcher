@@ -65,7 +65,7 @@ public static class NotifyClick {
 '@
 $null = [NotifyClick]::SetProcessDPIAware()
 $g = [Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $scale = $g.DpiX / 96; $g.Dispose()
-foreach ($case in @(@('gear', 269, 34, $true), @('text', 150, 34, $false))) {
+foreach ($case in @(@('gear', 269, 34, $true), @('text', 150, 34, $true))) {
     $trace = Join-Path $env:TEMP "notify-click-$([guid]::NewGuid().ToString('N')).txt"
     $env:ROUTER_TRACE = $trace
     $p = Start-Process $Exe '--preview-light' -PassThru

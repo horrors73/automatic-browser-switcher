@@ -4,6 +4,7 @@
 // Settings. It never records or sends the links it opens. Until fast switching is set up, the
 // taskbar button runs Switch-Browser.ps1, which changes the default through Windows Settings.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -16,7 +17,7 @@ using Microsoft.Win32;
 static class Names
 {
     // Must match AppVer in installer.iss (build.ps1 checks).
-    public const string Version = "2.0.0";
+    public const string Version = "2.0.1";
     public const string AppKey = "AutomaticBrowserSwitcher";
     public const string ProgId = "AutomaticBrowserSwitcher.Link";
     public const string Title = "Switch Browser";
@@ -58,6 +59,16 @@ static class Settings
         }
         catch { }
         return all;
+    }
+
+    // The taskbar pin's effect when it changes: drop (the default), wobble, pop or none.
+    public static string PinEffect
+    {
+        get
+        {
+            string value = Get("pin", "drop");
+            return value == "none" || global::PinEffect.Effects.Contains(value) ? value : "drop";
+        }
     }
 
     public static string Get(string name, string fallback)
@@ -404,27 +415,87 @@ static class Shortcuts
         return target.GetType().InvokeMember(name, kind, null, target, values);
     }
 
+    // Started the moment the browser is chosen, beside the notification, so the taskbar icon
+    // changes at once instead of after the notification has gone: with the chosen effect on
+    // the pin (Settings), or plainly if there is none or the pin is not on the taskbar.
+    // Join it before exiting.
+    public static Thread UpdateSoon(string from, string to)
+    {
+        var work = new Thread(() =>
+        {
+            try
+            {
+                string effect = Settings.PinEffect;
+                string fromIcon = Icon(from), toIcon = Icon(to);
+                if (effect == "none" || fromIcon == null || toIcon == null) { Update(to); return; }
+                // The pin's shortcut file is looked up while the pin is found on the taskbar.
+                List<string> pins = null;
+                var lookUp = new Thread(() => { try { pins = Links(true); } catch (Exception) { } });
+                lookUp.Start();
+                var pin = PinEffect.FindPin();
+                lookUp.Join();
+                Trace.Mark("pin-found");
+                if (pin.IsEmpty || pins == null || pins.Count == 0) Update(to);
+                else
+                {
+                    // The pin first, so the effect can end sooner; then the other shortcuts.
+                    PinEffect.Play(effect, pin, fromIcon, toIcon, () => SetIcon(pins, toIcon));
+                    var others = Links(false).Where(l => !pins.Contains(l)).ToList();
+                    if (others.Count > 0) SetIcon(others, toIcon);
+                }
+            }
+            catch (Exception) { try { Update(to); } catch (Exception) { } }
+        });
+        work.Start();
+        return work;
+    }
+
+
+    [ThreadStatic] static object shell;                 // a COM object belongs to the thread that made it
+    static object Shell() { return shell ?? (shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"))); }
+
+    static string PinFolder { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"); } }
+
+    // The shortcuts that run Switch Browser: the taskbar pin, and unless pinOnly, the desktop
+    // and Start menu ones.
+    public static List<string> Links(bool pinOnly)
+    {
+        var folders = new List<string> { PinFolder };
+        if (!pinOnly)
+        {
+            folders.Add(Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
+            folders.Add(Environment.GetFolderPath(Environment.SpecialFolder.Programs));
+        }
+        var links = new List<string>();
+        foreach (string folder in folders.Where(Directory.Exists))
+            foreach (string file in Directory.GetFiles(folder, "*.lnk"))
+            {
+                object link = Call(Shell(), "CreateShortcut", BindingFlags.InvokeMethod, file);
+                string target = Call(link, "TargetPath", BindingFlags.GetProperty) as string;
+                if (string.Equals(target, Names.Exe, StringComparison.OrdinalIgnoreCase)) links.Add(file);
+            }
+        return links;
+    }
+
+    // Gives the shortcuts an icon and has Windows redraw icons. Only the full refresh redraws
+    // the taskbar pin (tested: asking for just the pin's file is ignored); it takes about 0.3 s.
+    public static void SetIcon(IList<string> links, string icon)
+    {
+        foreach (string file in links)
+        {
+            object link = Call(Shell(), "CreateShortcut", BindingFlags.InvokeMethod, file);
+            Call(link, "IconLocation", BindingFlags.SetProperty, icon + ",0");
+            Call(link, "Save", BindingFlags.InvokeMethod);
+        }
+        Native.SHChangeNotify(0x08000000, 0x1000, IntPtr.Zero, IntPtr.Zero);
+    }
+
     public static void Update(string browser)
     {
         string icon = Icon(browser);
         if (icon == null) return;
-        string[] folders = {
-            Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-            Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar") };
-        object shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-        bool changed = false;
-        foreach (string folder in folders.Where(Directory.Exists))
-            foreach (string file in Directory.GetFiles(folder, "*.lnk"))
-            {
-                object link = Call(shell, "CreateShortcut", BindingFlags.InvokeMethod, file);
-                string target = Call(link, "TargetPath", BindingFlags.GetProperty) as string;
-                if (!string.Equals(target, Names.Exe, StringComparison.OrdinalIgnoreCase)) continue;
-                Call(link, "IconLocation", BindingFlags.SetProperty, icon + ",0");
-                Call(link, "Save", BindingFlags.InvokeMethod);
-                changed = true;
-            }
-        if (changed) Native.SHChangeNotify(0x08000000, 0x1000, IntPtr.Zero, IntPtr.Zero);
+        var links = Links(false);
+        if (links.Count > 0) SetIcon(links, icon);
     }
 }
 
@@ -462,6 +533,7 @@ static class Program
                 // Show a notification without switching, for measuring.
                 case "--preview-rich": return Toggle.Run(true);
                 case "--preview-light": return LightToggle.Run(true);
+                case "--preview-pin": return PinEffect.Preview(args.Length > 1 ? args[1] : null);
                 case "--settings": return SettingsApp.Run();
                 // Once after an update from 1.x (run by the setup); "--whats-new show" always.
                 case "--whats-new": return WhatsNew.Run(args.Length > 1 && args[1] == "show");

@@ -20,12 +20,18 @@
 | `link-router` | Fast switching (the link router) and the browser policies | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
 | `check-every-switch` | Update check after every successful switch | 1.8.3 | ![](https://img.shields.io/badge/released-4285F4) |
 | `faster-switch` | Settings starts during the drop; icons redrawn only when needed | 1.8.2 | ![](https://img.shields.io/badge/released-4285F4) |
+| `icon-on-click` | Taskbar icon changes within a second of the click, with a drop effect (wobble, pop or none in Settings) | 2.0.1 | ![](https://img.shields.io/badge/not%20released-FBBC05) |
 | `readme-theme` | Browser-themed README and CHANGELOG, story and disclaimer | Docs | ![](https://img.shields.io/badge/merged-4285F4) |
 | `compiled-prototype` | One switch written in C#, to compare memory and time | Based on 1.8.1 | ![](https://img.shields.io/badge/experiment-EA4335) |
 
 <p align="center"><img src="docs/stripe.svg" width="100%" height="6" alt=""></p>
 
 ## Versions
+
+### 2.0.1 (not released yet)
+- The taskbar icon changes within a second of the click (0.9 s measured), instead of after the notification has gone. The switch itself was already done at once.
+- **Taskbar icon effect**: the new browser's icon drops onto the pin and bounces. Wobble, Pop or None in Settings, with a button to try it.
+- Fixed: a second icon change in one run could fail silently.
 
 ### 2.0.0 ![latest](https://img.shields.io/badge/latest-34A853)
 - **Fast switching.** Switch Browser becomes the default browser once, and passes each web link to Brave or Chrome. A switch takes about 0.1 s and no longer opens Windows Settings. Links are never saved or sent. Until it is set up, switching works the 1.x way.
