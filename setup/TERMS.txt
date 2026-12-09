@@ -26,9 +26,10 @@ PRIVACY
   shortcuts.
 - For the taskbar icon effect, it finds where its own pin is on the taskbar
   (through Windows' accessibility interface) and copies the taskbar's colours
-  just beside the pin, to cover the old icon for half a second. This stays in
-  memory: nothing of your screen is saved or sent. Choose None in Settings to
-  turn the effect off.
+  just beside the pin, to cover the old icon for half a second. To skip that
+  lookup next time, it keeps where the pin is and a 24 x 24 picture of the pin's
+  own icon, in its data folder. Nothing else of your screen is saved, and
+  nothing is sent. Choose None in Settings to turn the effect off.
 - On this PC it keeps its icons, which browser is switched on, the notification
   settings, a list of the browser policies it added and, if a switch ever got
   stuck, a short note saying at which step.

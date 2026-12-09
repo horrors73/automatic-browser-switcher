@@ -17,7 +17,7 @@ using Microsoft.Win32;
 static class Names
 {
     // Must match AppVer in installer.iss (build.ps1 checks).
-    public const string Version = "2.0.1";
+    public const string Version = "2.0.2";
     public const string AppKey = "AutomaticBrowserSwitcher";
     public const string ProgId = "AutomaticBrowserSwitcher.Link";
     public const string Title = "Switch Browser";
@@ -428,18 +428,24 @@ static class Shortcuts
                 string effect = Settings.PinEffect;
                 string fromIcon = Icon(from), toIcon = Icon(to);
                 if (effect == "none" || fromIcon == null || toIcon == null) { Update(to); return; }
-                // The pin's shortcut file is looked up while the pin is found on the taskbar.
+                // The pin's shortcut file is looked up while the pin is found on the taskbar:
+                // where it was last time, if the icon is still there (a quick look at the
+                // screen), otherwise through Windows' accessibility interface.
                 List<string> pins = null;
                 var lookUp = new Thread(() => { try { pins = Links(true); } catch (Exception) { } });
                 lookUp.Start();
-                var pin = PinEffect.FindPin();
+                var pin = PinEffect.RememberedPin(fromIcon);
                 lookUp.Join();
-                Trace.Mark("pin-found");
+                // Two Switch Browser pins (the Settings shortcut pinned too) look the same, so the
+                // remembered spot is only trusted when there is one.
+                if (pin.IsEmpty || pins == null || pins.Count != 1) { pin = PinEffect.FindPin(); Trace.Mark("pin-found"); }
+                else Trace.Mark("pin-remembered");
                 if (pin.IsEmpty || pins == null || pins.Count == 0) Update(to);
                 else
                 {
                     // The pin first, so the effect can end sooner; then the other shortcuts.
                     PinEffect.Play(effect, pin, fromIcon, toIcon, () => SetIcon(pins, toIcon));
+                    PinEffect.Remember(pin, toIcon);
                     var others = Links(false).Where(l => !pins.Contains(l)).ToList();
                     if (others.Count > 0) SetIcon(others, toIcon);
                 }

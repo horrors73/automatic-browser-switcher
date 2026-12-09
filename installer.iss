@@ -2,7 +2,7 @@
 ; Output: dist\AutomaticBrowserSwitcher-Setup.exe
 
 #ifndef AppVer
-  #define AppVer "2.0.1"
+  #define AppVer "2.0.2"
 #endif
 ; The name of this release, shown in the setup file's properties. Set it with AppVer;
 ; leave it empty for a release without a name.
@@ -13,7 +13,7 @@
   #define ReleaseLabel AppVer + " " + ReleaseName
 #endif
 ; Raise this when setup\TERMS.txt changes, so that people are shown the new text.
-#define TermsVersion "4"
+#define TermsVersion "5"
 ; /DPreview builds a setup for looking at the pages: it installs into its own folder and
 ; touches no shortcuts, pins, registry entries or settings. Never publish such a build.
 

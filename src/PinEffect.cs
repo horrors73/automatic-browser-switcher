@@ -64,6 +64,82 @@ static class PinEffect
         return Rectangle.Empty;
     }
 
+    // Where the pin was last time, saved with a picture of the pin's icon there. Trusted only
+    // while that icon is still on the screen at that spot (a 24 x 24 copy of the screen,
+    // about a millisecond); otherwise the pin is looked up again.
+    static string LookFile(string iconFile) { return Path.Combine(Names.Data, "pin-" + Path.GetFileNameWithoutExtension(iconFile) + ".look"); }
+
+    static int IconSide(Rectangle pin, out Rectangle square)
+    {
+        IntPtr screen = GetDC(IntPtr.Zero);
+        float scale = GetDeviceCaps(screen, 88) / 96f;
+        ReleaseDC(IntPtr.Zero, screen);
+        int icon = (int)Math.Round(24 * scale);
+        square = new Rectangle(pin.X + pin.Width / 2 - icon / 2, pin.Y + pin.Height / 2 - icon / 2, icon, icon);
+        return icon;
+    }
+
+    static byte[] Copy(Rectangle square)
+    {
+        using (var b = new Bitmap(square.Width, square.Height, PixelFormat.Format32bppArgb))
+        {
+            using (var g = Graphics.FromImage(b)) g.CopyFromScreen(square.X, square.Y, 0, 0, b.Size);
+            var data = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            var pixels = new byte[b.Width * b.Height * 4];
+            for (int y = 0; y < b.Height; y++) Marshal.Copy(data.Scan0 + y * data.Stride, pixels, y * b.Width * 4, b.Width * 4);
+            b.UnlockBits(data);
+            return pixels;
+        }
+    }
+
+    public static void Remember(Rectangle pin, string shownIcon)
+    {
+        try
+        {
+            Thread.Sleep(60);                               // the effect's window is gone from the screen
+            Rectangle square;
+            IconSide(pin, out square);
+            byte[] pixels = Copy(square);
+            Directory.CreateDirectory(Names.Data);
+            using (var file = new BinaryWriter(File.Create(LookFile(shownIcon))))
+            {
+                file.Write(File.GetLastWriteTimeUtc(shownIcon).Ticks);
+                file.Write(pin.X); file.Write(pin.Y); file.Write(pin.Width); file.Write(pin.Height);
+                file.Write(square.Width);
+                file.Write(pixels);
+            }
+        }
+        catch (Exception) { }
+    }
+
+    public static Rectangle RememberedPin(string iconFile)
+    {
+        try
+        {
+            SetProcessDPIAware();
+            string look = LookFile(iconFile);
+            if (!File.Exists(look)) return Rectangle.Empty;
+            using (var file = new BinaryReader(File.OpenRead(look)))
+            {
+                if (file.ReadInt64() != File.GetLastWriteTimeUtc(iconFile).Ticks) return Rectangle.Empty;   // icon redrawn
+                var pin = new Rectangle(file.ReadInt32(), file.ReadInt32(), file.ReadInt32(), file.ReadInt32());
+                int side = file.ReadInt32();
+                Rectangle square;
+                if (IconSide(pin, out square) != side) return Rectangle.Empty;                       // scale changed
+                byte[] saved = file.ReadBytes(side * side * 4);
+                if (saved.Length != side * side * 4) return Rectangle.Empty;
+                byte[] now = Copy(square);
+                // The same picture, allowing for the hover highlight behind the icon: few pixels
+                // may differ by much.
+                int differ = 0;
+                for (int i = 0; i < now.Length; i += 4)
+                    if (Math.Abs(now[i] - saved[i]) + Math.Abs(now[i + 1] - saved[i + 1]) + Math.Abs(now[i + 2] - saved[i + 2]) > 90) differ++;
+                return differ <= side * side / 8 ? pin : Rectangle.Empty;
+            }
+        }
+        catch (Exception) { return Rectangle.Empty; }
+    }
+
     // The icon's picture at about `size` pixels (icons are PNG pictures, one for each size).
     static Bitmap IconPicture(string file, int size)
     {
@@ -198,7 +274,7 @@ static class PinEffect
                 // Ends once the effect is over and Windows has had time to redraw the real pin.
                 if (t >= 1 && changed >= 0 && ms >= changed + 150) break;
                 if (ms > 3000) break;
-                Thread.Sleep(14);
+                Thread.Sleep(24);
             }
             Trace.Mark("effect-landed");
             // Fade the cover away to show the real pin, which now has the new icon.
@@ -207,7 +283,7 @@ static class PinEffect
             {
                 double f = 1 - fadeClock.ElapsedMilliseconds / 100.0;
                 frame(f, g => put(g, newPicture, 0, 1, 0, 1));
-                Thread.Sleep(14);
+                Thread.Sleep(24);
             }
         }
         finally
