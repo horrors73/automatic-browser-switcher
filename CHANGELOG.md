@@ -31,6 +31,7 @@
 ## Versions
 
 ### 2.0.3 ![latest](https://img.shields.io/badge/latest-34A853)
+- Fixed: the pin is found through the taskbar window directly. Searching all windows for the taskbar can fail while another window is not answering, and then the drop was skipped.
 - Fixed: if the taskbar shifted during a switch (a window opening or closing moves every icon by half a button), the drop could end beside the pin, showing two lions, and that wrong spot was kept. Now, after each drop, the app checks the real pin shows the new icon at that spot; if not, the effect is removed at once and the spot is looked up again next time.
 
 ### 2.0.2

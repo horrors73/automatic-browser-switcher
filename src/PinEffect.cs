@@ -24,6 +24,7 @@ static class PinEffect
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateWindowExW(uint ex, string cls, string name, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr inst, IntPtr param);
     [DllImport("user32.dll")] static extern bool DestroyWindow(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowW(string cls, string name);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dst, ref POINT at, ref SIZE size, IntPtr src, ref POINT from, uint key, ref BLEND blend, uint flags);
     [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
@@ -46,11 +47,14 @@ static class PinEffect
         try
         {
             SetProcessDPIAware();
-            var tray = AutomationElement.RootElement.FindFirst(TreeScope.Children,
-                new PropertyCondition(AutomationElement.ClassNameProperty, "Shell_TrayWnd"));
+            // The taskbar window directly (searching all windows for it can fail while another
+            // window is not answering), else that search.
+            IntPtr trayWindow = FindWindowW("Shell_TrayWnd", null);
+            var tray = trayWindow != IntPtr.Zero ? AutomationElement.FromHandle(trayWindow)
+                : AutomationElement.RootElement.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.ClassNameProperty, "Shell_TrayWnd"));
             if (tray == null) return Rectangle.Empty;
             var buttons = tray.FindAll(TreeScope.Descendants,
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+                new PropertyCondition(AutomationElement.ClassNameProperty, "Taskbar.TaskListButtonAutomationPeer"));
             foreach (AutomationElement button in buttons)
             {
                 string name = button.Current.Name ?? "";
