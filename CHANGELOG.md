@@ -13,14 +13,14 @@
 
 | Branch | What is in it | Build | State |
 |---|---|---|---|
-| `main` | The released code | 2.0.2 | ![](https://img.shields.io/badge/current-34A853) |
+| `main` | The released code | 2.0.3 | ![](https://img.shields.io/badge/current-34A853) |
 | `release-2.0` | Fast switching, Light notification, Settings, What's new; browsers stop asking | 2.0.0 | ![](https://img.shields.io/badge/released-4285F4) |
 | `settings-window` | The Settings window, opened from the notification | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
 | `light-notification` | The Light notification and its measurements | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
 | `link-router` | Fast switching (the link router) and the browser policies | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
 | `check-every-switch` | Update check after every successful switch | 1.8.3 | ![](https://img.shields.io/badge/released-4285F4) |
 | `faster-switch` | Settings starts during the drop; icons redrawn only when needed | 1.8.2 | ![](https://img.shields.io/badge/released-4285F4) |
-| `pin-check` | Checks the real pin after each drop; a wrong spot is never kept | 2.0.3 | ![](https://img.shields.io/badge/not%20released-FBBC05) |
+| `pin-check` | Checks the real pin after each drop; a wrong spot is never kept | 2.0.3 | ![](https://img.shields.io/badge/released-4285F4) |
 | `pin-memory` | Remembers the pin's spot (checked on screen each time); drop at 40 frames a second | 2.0.2 | ![](https://img.shields.io/badge/released-4285F4) |
 | `icon-on-click` | Taskbar icon changes within a second of the click, with a drop effect (wobble, pop or none in Settings) | 2.0.1 | ![](https://img.shields.io/badge/released-4285F4) |
 | `readme-theme` | Browser-themed README and CHANGELOG, story and disclaimer | Docs | ![](https://img.shields.io/badge/merged-4285F4) |
@@ -30,7 +30,7 @@
 
 ## Versions
 
-### 2.0.3 (not released yet)
+### 2.0.3 ![latest](https://img.shields.io/badge/latest-34A853)
 - Fixed: if the taskbar shifted during a switch (a window opening or closing moves every icon by half a button), the drop could end beside the pin, showing two lions, and that wrong spot was kept. Now, after each drop, the app checks the real pin shows the new icon at that spot; if not, the effect is removed at once and the spot is looked up again next time.
 
 ### 2.0.2
