@@ -32,8 +32,14 @@ static class Dialogs
         close.Content = "\u2715";
         close.Click += (s, e) => window.Close();
         window.KeyDown += (s, e) => { if (e.Key == Key.Escape) window.Close(); };
+        // The switched-on browser's icon, as on the pin: in the title bar and on the window's
+        // taskbar button (otherwise Windows shows the program's own fixed icon there).
         string icon = Shortcuts.Icon(Browsers.Chosen() ?? "Brave");
-        if (icon != null) ((Image)window.FindName("Logo")).Source = Picture(icon);
+        if (icon != null)
+        {
+            ((Image)window.FindName("Logo")).Source = Picture(icon);
+            window.Icon = BitmapFrame.Create(new Uri(icon), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        }
         // Started from a click elsewhere: come to the front (briefly topmost, as Windows
         // otherwise keeps a newly started window behind the one in use).
         window.ContentRendered += (s, e) => { window.Topmost = true; window.Activate(); window.Topmost = false; };

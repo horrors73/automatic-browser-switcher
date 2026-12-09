@@ -13,14 +13,14 @@
 
 | Branch | What is in it | Build | State |
 |---|---|---|---|
-| `main` | The released code | 2.0.1 | ![](https://img.shields.io/badge/current-34A853) |
+| `main` | The released code | 2.0.2 | ![](https://img.shields.io/badge/current-34A853) |
 | `release-2.0` | Fast switching, Light notification, Settings, What's new; browsers stop asking | 2.0.0 | ![](https://img.shields.io/badge/released-4285F4) |
 | `settings-window` | The Settings window, opened from the notification | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
 | `light-notification` | The Light notification and its measurements | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
 | `link-router` | Fast switching (the link router) and the browser policies | Experiment | ![](https://img.shields.io/badge/in%202.0-FBBC05) |
 | `check-every-switch` | Update check after every successful switch | 1.8.3 | ![](https://img.shields.io/badge/released-4285F4) |
 | `faster-switch` | Settings starts during the drop; icons redrawn only when needed | 1.8.2 | ![](https://img.shields.io/badge/released-4285F4) |
-| `pin-memory` | Remembers the pin's spot (checked on screen each time); drop at 40 frames a second | 2.0.2 | ![](https://img.shields.io/badge/not%20released-FBBC05) |
+| `pin-memory` | Remembers the pin's spot (checked on screen each time); drop at 40 frames a second | 2.0.2 | ![](https://img.shields.io/badge/released-4285F4) |
 | `icon-on-click` | Taskbar icon changes within a second of the click, with a drop effect (wobble, pop or none in Settings) | 2.0.1 | ![](https://img.shields.io/badge/released-4285F4) |
 | `readme-theme` | Browser-themed README and CHANGELOG, story and disclaimer | Docs | ![](https://img.shields.io/badge/merged-4285F4) |
 | `compiled-prototype` | One switch written in C#, to compare memory and time | Based on 1.8.1 | ![](https://img.shields.io/badge/experiment-EA4335) |
@@ -29,13 +29,14 @@
 
 ## Versions
 
-### 2.0.2 (not released yet)
+### 2.0.2 ![latest](https://img.shields.io/badge/latest-34A853)
 - Lighter taskbar icon effect: the pin's spot is remembered, so most switches skip the accessibility lookup (Light with the drop: 26 MB instead of 34 MB; Rich: 64 MB instead of 70 MB). Before each drop, a quick look at the screen checks the pin's icon is still there; if it moved, or there are two Switch Browser pins, it is looked up again.
 - The drop is drawn at about 40 frames a second instead of 70: less work, looks the same at 24 pixels.
 - The icon is done about 0.1 s sooner (0.76 to 0.89 s after the click).
+- Settings and What's new show the switched-on browser's icon on their taskbar button, the same as the pin, instead of the program's fixed icon.
 - Terms: they say the pin's spot and a 24 x 24 picture of its icon are kept. A manual setup asks you to accept them again.
 
-### 2.0.1 ![latest](https://img.shields.io/badge/latest-34A853)
+### 2.0.1
 - The taskbar icon changes within a second of the click (0.9 s measured), instead of after the notification has gone. The switch itself was already done at once.
 - **Taskbar icon effect**: the new browser's icon drops onto the pin and bounces. Wobble, Pop or None in Settings, with a button to try it.
 - Settings fits smaller screens: on a screen too short for it (such as 1366x768, or 1080p at 150%), the settings below the title bar scroll.
